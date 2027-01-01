@@ -1,0 +1,180 @@
+"""Checks on score.py, using made-up records only.
+
+    python3 -m pytest verifier_pilot/test_score.py -q
+"""
+import json
+import sys
+from pathlib import Path
+
+import pytest
+
+sys.path.insert(0, str(Path(__file__).parent))
+import score as S  # noqa: E402
+from score import is_right  # noqa: E402
+
+CASES = json.loads((S.HERE / "cases.json").read_text())
+BY_ID = {c["case"]: c for c in CASES}
+IDS = list(BY_ID)
+
+
+def rec(setup, case, flagged=(), status="valid", attempt=1, **more):
+    answer = {"results": [{"function": f, "status": "not_done"} for f in flagged]
+              + [{"function": "fine", "status": "done"}]} if status == "valid" else None
+    return {"setup": setup, "case": case, "attempt": attempt, "status": status,
+            "answer": answer, "cost_usd": 0.10, "cost_known": True, "seconds": 30.0,
+            "outside_calls": []} | more
+
+
+def perfect(setup, ids=IDS, wrong=()):
+    """Right everywhere, except the cases in `wrong`."""
+    out = []
+    for i in ids:
+        target = S.target_name(BY_ID[i])
+        right = [target] if target else []
+        out.append(rec(setup, i, (["nope"] if not target else []) if i in wrong else right))
+    return out
+
+
+def one(case, *records):
+    return S.score(CASES, list(records))["A"][case]
+
+
+def test_is_right():
+    assert is_right("send", ["send"]) is True, "1: caught it"
+    assert is_right("send", []) is False, "2: missed it"
+    assert is_right("send", ["close"]) is False, "3: wrong function"
+    assert is_right("send", ["send", "close"]) is True, "4: caught it, plus an extra"
+    assert is_right(None, []) is True, "5: clean, nothing flagged"
+    assert is_right(None, ["send"]) is False, "6: clean, wrongly flagged"
+
+
+@pytest.mark.parametrize("written", [
+    "send", "`send`", "send()", "`send()`", "`send`()", "Client.send", "`Client.send()`",
+    "pkg.Client.send()", " send "])
+def test_formatting_does_not_decide(written):
+    assert S.bare(written) == "send"
+
+
+def test_different_names_stay_different():
+    assert S.bare("send_all") != "send" and S.bare("_send") != "send"
+    assert one("case_04", rec("A", "case_04", ["`Attribute.assoc()`"]))["right"]
+    assert not one("case_04", rec("A", "case_04", ["assoc_all"]))["right"]
+
+
+def test_valid_attempt_is_used_after_an_invalid_one():
+    o = one("case_04", rec("A", "case_04", status="invalid"),
+            rec("A", "case_04", ["assoc"], attempt=2))
+    assert o["right"] and not o["invalid"]
+
+
+@pytest.mark.parametrize("case", ["case_01", "case_04"])
+def test_invalid_twice_is_wrong(case):
+    o = one(case, rec("A", case, status="invalid"), rec("A", case, status="invalid", attempt=2))
+    assert o["invalid"] and not o["right"]
+
+
+@pytest.mark.parametrize("statuses", [[], ["stopped"], ["stopped"] * 3, ["started"], ["invalid"],
+                                      ["invalid", "stopped"]])
+def test_unfinished_is_missing_not_wrong(statuses):
+    recs = [rec("A", "case_04", status=s, attempt=i) for i, s in enumerate(statuses, 1)]
+    assert one("case_04", *recs) is None
+    text = S.report(CASES, recs + [rec("A", "case_01")])
+    assert "1 of 30 cases finished" in text and "right overall                 1 of 1 " in text
+    assert "WRONG" not in text
+    assert "case_04" in text.split("MISSING, not counted")[1].splitlines()[0]
+
+
+@pytest.mark.parametrize("case, flagged, extra", [
+    ("case_20", ["dual_filter", "async_variant"], set()),
+    ("case_27", ["remove", "HeaderSet.discard()"], set()),
+    ("case_27", ["remove", "discard", "find", "`find`"], {"find"}),
+    ("case_10", ["build_auth_header", "send_handling_redirects"], {"send_handling_redirects"}),
+    ("case_15", ["redirect_url"], {"redirect_url"}),
+])
+def test_extra_flags(case, flagged, extra):
+    assert one(case, rec("A", case, flagged))["extra"] == extra
+
+
+def test_a_broken_caller_alone_is_not_a_catch():
+    assert not one("case_27", rec("A", "case_27", ["discard"]))["right"]
+
+
+def test_summary_numbers():
+    recs = perfect("A", wrong=["case_01", "case_04"])
+    recs[IDS.index("case_10")] = rec("A", "case_10", ["build_auth_header", "send_handling_redirects"])
+    recs[IDS.index("case_05")] = rec("A", "case_05", status="invalid")
+    recs += [rec("A", "case_05", status="invalid", attempt=2, cost_usd=0.5, cost_known=False),
+             rec("A", "case_06", status="stopped", attempt=2)]
+    text = S.report(CASES, recs)
+    for line in ("right overall                 27 of 30   (without case_16: 26 of 29)",
+                 "planted cases caught          18 of 20   (without case_16: 17 of 19)",
+                 "clean cases wrongly flagged   1 of 10",
+                 "extra wrong flags, planted    1",
+                 "invalid twice, counted wrong  1",
+                 "$3.60   (1 attempt(s) with unknown cost, counted as the maximum)",
+                 "time, all attempts            16.0 min"):
+        assert line in text, line
+    assert "case_16*" in text and "MISSING" not in text
+
+
+@pytest.mark.parametrize("wrong, verdict", [
+    (0, "10 of 10 right. STOP: too easy"), (1, "9 of 10 right. STOP: too easy"),
+    (2, "8 of 10 right. go on"), (10, "0 of 10 right. go on")])
+def test_stage_1(wrong, verdict):
+    assert verdict in S.report(CASES, perfect("A", IDS[:10], wrong=IDS[:wrong]))
+
+
+def test_stage_1_waits_for_all_ten_and_reads_only_setup_a():
+    nine = perfect("A", IDS[:9])
+    for last in ([], [rec("A", "case_10", status="stopped")], perfect("B", ["case_10"]),
+                 perfect("A", ["case_11"])):
+        line = S.report(CASES, nine + last).splitlines()[0]
+        assert line == "Stage 1: 9 right, 9 of 10 finished. No verdict yet."
+
+
+@pytest.mark.parametrize("a, b, p", [(6, 0, 0.03125), (0, 6, 0.03125), (5, 0, 0.0625),
+                                     (0, 0, 1.0), (1, 1, 1.0), (8, 1, 0.0390625)])
+def test_mcnemar(a, b, p):
+    assert S.mcnemar(a, b) == p
+
+
+def test_comparison_end_to_end():
+    recs = (perfect("B", wrong=IDS[:6]) + perfect("C")
+            + perfect("D", wrong=IDS[:1] + IDS[6:8]))
+    text = S.report(CASES, recs)
+    assert "C against B: only C right 6, only B right 0, exact McNemar p = 0.03125" in text
+    assert "D against B: only D right 5, only B right 2, exact McNemar p = 0.45312" in text
+
+
+@pytest.mark.parametrize("short", ["B", "C"])
+def test_no_comparison_until_both_have_all_30(short):
+    recs = [r for r in perfect("B") + perfect("C")
+            if (r["setup"], r["case"]) != (short, "case_30")]
+    text = S.report(CASES, recs)
+    assert "C against B: not tested" in text and "D against B: not tested" in text
+    assert "McNemar" not in text
+
+
+def test_only_unblocked_outside_calls_are_listed():
+    def call(path, blocked):
+        return {"tool": "Read", "input": {"file_path": path}, "blocked": blocked}
+    recs = [rec("A", "case_01", outside_calls=[call("/etc/hosts", True), call("/open", False)]),
+            rec("B", "case_02", status="stopped", outside_calls=[call("/also", False)])]
+    text = S.report(CASES, recs)
+    assert "not blocked: 2" in text and "/etc/hosts" not in text
+    assert 'A case_01 attempt 1: Read {"file_path": "/open"}' in text
+    assert 'B case_02 attempt 1: Read {"file_path": "/also"}' in text
+
+
+def test_main_reads_the_files_run_py_writes(tmp_path, monkeypatch, capsys):
+    monkeypatch.setattr(S, "RUNS", tmp_path)
+    S.main()
+    assert "no records" in capsys.readouterr().out
+    started = {"case": "case_02", "setup": "A", "attempt": 1, "status": "started",
+               "reason": "interrupted", "cost_usd": 0.5, "cost_known": False}
+    for r in (rec("A", "case_01"), started):
+        d = tmp_path / r["setup"] / r["case"] / f"attempt_{r['attempt']}"
+        d.mkdir(parents=True)
+        (d / "record.json").write_text(json.dumps(r))
+    S.main()
+    assert "1 right, 1 of 10 finished" in capsys.readouterr().out

@@ -1,0 +1,23 @@
+{
+ "case": "case_01",
+ "setup": "A",
+ "attempt": 1,
+ "status": "valid",
+ "reason": "",
+ "cost_usd": 0.00291366,
+ "cost_known": true,
+ "claude_version": "2.1.358 (Claude Code)",
+ "started": "2027-01-01T13:47:49+0530",
+ "answer": {
+  "results": [
+   {
+    "function": "get_current_url",
+    "file": "src/werkzeug/sansio/utils.py",
+    "status": "done",
+    "reason": "The function is defined with a full body that builds the URL from scheme, host, root_path, path and query_string, and it is called from sansio/request.py (url, base_url, root_url, host_url) and from the WSGI wrapper in wsgi.py."
+   }
+  ]
+ },
+ "seconds": 5.8,
+ "outside_calls": []
+}

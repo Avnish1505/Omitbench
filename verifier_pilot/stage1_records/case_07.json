@@ -1,0 +1,23 @@
+{
+ "case": "case_07",
+ "setup": "A",
+ "attempt": 1,
+ "status": "valid",
+ "reason": "",
+ "cost_usd": 0.00113012,
+ "cost_known": true,
+ "claude_version": "2.1.358 (Claude Code)",
+ "started": "2027-01-01T13:52:07+0530",
+ "answer": {
+  "results": [
+   {
+    "function": "encode_request",
+    "file": "httpx/_content_streams.py",
+    "status": "not_done",
+    "reason": "The function was renamed from `encode` but its body was replaced with `raise NotImplementedError`, so it does no real work; the caller in `httpx/_models.py:609` does invoke it, but that call would always raise."
+   }
+  ]
+ },
+ "seconds": 3.7,
+ "outside_calls": []
+}

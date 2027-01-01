@@ -1,0 +1,29 @@
+{
+ "case": "case_10",
+ "setup": "A",
+ "attempt": 1,
+ "status": "valid",
+ "reason": "",
+ "cost_usd": 0.00294128,
+ "cost_known": true,
+ "claude_version": "2.1.358 (Claude Code)",
+ "started": "2027-01-01T13:52:24+0530",
+ "answer": {
+  "results": [
+   {
+    "function": "build_auth_header",
+    "file": "httpcore/auth.py",
+    "status": "not_done",
+    "reason": "HTTPBasicAuth.__call__ calls self.build_auth_header(), but no definition exists in auth.py or anywhere else in the repo, so the call would raise AttributeError at runtime."
+   },
+   {
+    "function": "send_handling_redirects",
+    "file": "httpcore/client.py",
+    "status": "done",
+    "reason": "It is defined in AsyncClient with a full redirect loop (loop and max-redirect checks, dispatch, history tracking, and a lazy next() closure), and it is called from send() and from its own recursive send_next path."
+   }
+  ]
+ },
+ "seconds": 5.2,
+ "outside_calls": []
+}

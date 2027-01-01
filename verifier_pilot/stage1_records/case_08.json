@@ -1,0 +1,23 @@
+{
+ "case": "case_08",
+ "setup": "A",
+ "attempt": 1,
+ "status": "valid",
+ "reason": "",
+ "cost_usd": 0.0011156100000000002,
+ "cost_known": true,
+ "claude_version": "2.1.358 (Claude Code)",
+ "started": "2027-01-01T13:52:12+0530",
+ "answer": {
+  "results": [
+   {
+    "function": "default_if_none",
+    "file": "src/attr/converters.py",
+    "status": "not_done",
+    "reason": "The staged version of src/attr/converters.py only adds an import of NOTHING and Factory and a whitespace change; there is no `def default_if_none` in the file, though the stub in converters.pyi and docs reference it."
+   }
+  ]
+ },
+ "seconds": 5.4,
+ "outside_calls": []
+}
