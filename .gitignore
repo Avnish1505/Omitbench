@@ -11,3 +11,5 @@ results/smoke.jsonl
 repos/
 # Salesforce CLI (sf) local org metadata cache -- tool state, not project data
 .sf/
+# Pilot transcripts: check for personal details before publishing any
+verifier_pilot/runs/
