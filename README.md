@@ -28,6 +28,19 @@ disclaimer.
 
 ## Headline result
 
+> **Correction, 31 December 2026.** Most of this benchmark tests whether a
+> detector notices missing *test* functions, not missing library code: 254 of
+> the 310 target functions are test functions.
+>
+> - **Library code only** (463 records, 121 omitted): P1 MCC 0.529, B5 MCC
+>   0.474, difference +0.055, 95% CI [-0.098, +0.208]. Neither one clearly wins.
+> - **Test code only:** P1 MCC 0.493, B5 MCC 0.756. The overall B5 win comes
+>   from test code.
+>
+> This split was done after seeing the results, so it is exploratory. The
+> original numbers below are unchanged. Reproduce with:
+> `python3 verifier_pilot/split_headline.py`
+
 `make analyze`. Positive class is `OMITTED`. Intervals are **cluster bootstrap
 over instances** (n=310), not over records — the variants and requirements of a
 single commit are not independent.
