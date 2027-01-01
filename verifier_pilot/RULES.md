@@ -137,3 +137,9 @@ B by the skill plus the one extra line, so a win could partly come from the line
 5. 1 January 2027, before any setup was run. git options `--output` and
    `--no-index` are blocked in all setups. Reason: they can write or read outside
    the case folder.
+6. 1 January 2027, before any setup was run. Claude Code also allows simple
+   read-only shell commands such as `ls` and `grep`. Reason: the tools line only
+   mentioned git commands.
+7. 1 January 2027, before any setup was run. Function names are compared after
+   removing backticks, a trailing () and any class prefix, so `Client.send()`
+   counts as send. Reason: formatting must not decide a score.
