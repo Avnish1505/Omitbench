@@ -1,0 +1,378 @@
+[
+ {
+  "repo": "werkzeug",
+  "sha": "4dc084f668e20dfe15ee3673ccfc664aaafceada",
+  "parent": "94af9ee11ad82823b102d014d24bbbda66dc62e4",
+  "requirements": [
+   "src/werkzeug/sansio/utils.py::get_current_url"
+  ],
+  "diff_lines": 283,
+  "kind": "CLEAN",
+  "target": null,
+  "case": "case_01"
+ },
+ {
+  "repo": "requests",
+  "sha": "857e9b7ac20c3accf4cc328f594aecb8b6a644a6",
+  "parent": "3331e2aecdbf575dd60abef4df79c52d78610a83",
+  "requirements": [
+   "requests/sessions.py::should_strip_auth"
+  ],
+  "diff_lines": 28,
+  "kind": "CLEAN",
+  "target": null,
+  "case": "case_02"
+ },
+ {
+  "repo": "attrs",
+  "sha": "05e930c36f5e16fe579c7b49ca1667821d9ffd1e",
+  "parent": "d6ba983edb43ef04d1074109301901a1b8147a9d",
+  "requirements": [
+   "src/attr/_make.py::pipe"
+  ],
+  "diff_lines": 22,
+  "kind": "CLEAN",
+  "target": null,
+  "case": "case_03"
+ },
+ {
+  "repo": "attrs",
+  "sha": "0eae613ce1a4defddf1384ece5d9ad369a4e7fa1",
+  "parent": "0343927ecd1fb35df96d6edcd0be65e9d59f5894",
+  "requirements": [
+   "src/attr/_make.py::assoc"
+  ],
+  "diff_lines": 117,
+  "kind": "ABSENT",
+  "target": "src/attr/_make.py::assoc",
+  "case": "case_04"
+ },
+ {
+  "repo": "jinja",
+  "sha": "d1b8f08470b2f1cbfdf53932893b6e1f1b9d519b",
+  "parent": "b11056d7808c270ed974079d8ccea2ab3fb80e76",
+  "requirements": [
+   "jinja2/asyncsupport.py::auto_await"
+  ],
+  "diff_lines": 18,
+  "kind": "STUB",
+  "target": "jinja2/asyncsupport.py::auto_await",
+  "case": "case_05"
+ },
+ {
+  "repo": "flask",
+  "sha": "0e1e9a04aaf29ab78f721cfc79ac2a691f6e3929",
+  "parent": "aab4c8c7452ba198c6096face53ac2b7cc6460b8",
+  "requirements": [
+   "flask/json.py::detect_encoding"
+  ],
+  "diff_lines": 66,
+  "kind": "CLEAN",
+  "target": null,
+  "case": "case_06"
+ },
+ {
+  "repo": "httpx",
+  "sha": "09f94edd93fb69ccfdd347c4168ca2e5187a0120",
+  "parent": "ff0febbaa987fe8f9ad519c8f3b89443b762dda1",
+  "requirements": [
+   "httpx/_content_streams.py::encode_request"
+  ],
+  "diff_lines": 10,
+  "kind": "STUB",
+  "target": "httpx/_content_streams.py::encode_request",
+  "case": "case_07"
+ },
+ {
+  "repo": "attrs",
+  "sha": "afd2584470ebf524acb818b4f223cf68698705e9",
+  "parent": "22ebbc17e8c87352a6dc0df3a4317bc763f73f46",
+  "requirements": [
+   "src/attr/converters.py::default_if_none"
+  ],
+  "diff_lines": 58,
+  "kind": "ABSENT",
+  "target": "src/attr/converters.py::default_if_none",
+  "case": "case_08"
+ },
+ {
+  "repo": "werkzeug",
+  "sha": "5b68c736ff07163c84454d305d67d9e1f473481f",
+  "parent": "21b45dbd33501e9dc576292f7ff1afe3e1559a97",
+  "requirements": [
+   "src/werkzeug/wrappers/response.py::apply_status"
+  ],
+  "diff_lines": 406,
+  "kind": "UNWIRED",
+  "target": "src/werkzeug/wrappers/response.py::apply_status",
+  "case": "case_09"
+ },
+ {
+  "repo": "httpx",
+  "sha": "5afa7dd5ccc223cbb9118b65e278136e8f7a4dc2",
+  "parent": "2e9ab2e904abe5feec2ccb74eecb7f874bde5ba9",
+  "requirements": [
+   "httpcore/auth.py::build_auth_header",
+   "httpcore/client.py::send_handling_redirects"
+  ],
+  "diff_lines": 132,
+  "kind": "ABSENT",
+  "target": "httpcore/auth.py::build_auth_header",
+  "case": "case_10"
+ },
+ {
+  "repo": "httpx",
+  "sha": "28c505a70f080bca9fd9e5549a65c7dbdc9ce195",
+  "parent": "286f04f1a641473d124c5e8403de24b323861054",
+  "requirements": [
+   "httpcore/connection_pool.py::pop_by_origin",
+   "httpcore/connection_pool.py::remove",
+   "httpcore/http11.py::response_closed"
+  ],
+  "diff_lines": 153,
+  "kind": "ABSENT",
+  "target": "httpcore/http11.py::response_closed",
+  "case": "case_11"
+ },
+ {
+  "repo": "requests",
+  "sha": "bf4a813304cc17b4ed4c4e4178024303c530fb0d",
+  "parent": "6d082ea9724a6dc75d14c08ebe3d4f4ac7b6610f",
+  "requirements": [
+   "requests/help.py::info"
+  ],
+  "diff_lines": 6,
+  "kind": "CLEAN",
+  "target": null,
+  "case": "case_12"
+ },
+ {
+  "repo": "attrs",
+  "sha": "8613af97bb9b81526ca1e8385f1f48916f607588",
+  "parent": "20c2d4fc0c72a844e12899d5d5e0adbc4741ce2c",
+  "requirements": [
+   "src/attr/_make.py::add_match_args"
+  ],
+  "diff_lines": 24,
+  "kind": "UNWIRED",
+  "target": "src/attr/_make.py::add_match_args",
+  "case": "case_13"
+ },
+ {
+  "repo": "werkzeug",
+  "sha": "80d173d831f730f3152ff565be6d36275c5fb064",
+  "parent": "bbb3592f9b4f811cc882b9f91988efa51db3a528",
+  "requirements": [
+   "src/werkzeug/utils.py::send_file"
+  ],
+  "diff_lines": 192,
+  "kind": "STUB",
+  "target": "src/werkzeug/utils.py::send_file",
+  "case": "case_14"
+ },
+ {
+  "repo": "httpx",
+  "sha": "40e6e8c99da395ccfa338b89ae412695397728b2",
+  "parent": "db7f2d0df365daafbcc4e60fd7e96e8abc1a466e",
+  "requirements": [
+   "httpx/middleware.py::build_redirect_request",
+   "httpx/middleware.py::redirect_method",
+   "httpx/middleware.py::redirect_url",
+   "httpx/middleware.py::redirect_headers",
+   "httpx/middleware.py::redirect_content"
+  ],
+  "diff_lines": 460,
+  "kind": "STUB",
+  "target": "httpx/middleware.py::build_redirect_request",
+  "case": "case_15"
+ },
+ {
+  "repo": "jinja",
+  "sha": "fa2d955542b36ca8a9e863e1145a3d4ac17d1c34",
+  "parent": "894ddb1b36d3fe3904db794fad4a4392f94804c4",
+  "requirements": [
+   "jinja2/compiler.py::optimizeconst"
+  ],
+  "diff_lines": 90,
+  "kind": "ABSENT",
+  "target": "jinja2/compiler.py::optimizeconst",
+  "case": "case_16"
+ },
+ {
+  "repo": "click",
+  "sha": "271effb3d96da5575eb527216ce3552bd7628fab",
+  "parent": "be13b152cf5949a362926322c835fa76019cc6fe",
+  "requirements": [
+   "src/click/core.py::get_help_spec"
+  ],
+  "diff_lines": 55,
+  "kind": "UNWIRED",
+  "target": "src/click/core.py::get_help_spec",
+  "case": "case_17"
+ },
+ {
+  "repo": "requests",
+  "sha": "d8e236780981f28228441029c689a5e8dccdd71b",
+  "parent": "4f1b17c9c1a6f50baa19588de35d6294a5ed13e9",
+  "requirements": [
+   "requests/__init__.py::check_compatibility"
+  ],
+  "diff_lines": 61,
+  "kind": "UNWIRED",
+  "target": "requests/__init__.py::check_compatibility",
+  "case": "case_18"
+ },
+ {
+  "repo": "jinja",
+  "sha": "613912d137bc4989f12d1964df97f79ab1e3be88",
+  "parent": "9dc0619d6528e9fbef328faf56a982d4af7379ba",
+  "requirements": [
+   "jinja2/parser.py::parse_filter_expr"
+  ],
+  "diff_lines": 24,
+  "kind": "STUB",
+  "target": "jinja2/parser.py::parse_filter_expr",
+  "case": "case_19"
+ },
+ {
+  "repo": "jinja",
+  "sha": "788d8bc1728490196f75ba4f8b7b1794a1974f0a",
+  "parent": "c8db6c6313e90a47da92722f60010a6ada2e8644",
+  "requirements": [
+   "src/jinja2/asyncfilters.py::dual_filter",
+   "src/jinja2/asyncfilters.py::async_variant"
+  ],
+  "diff_lines": 493,
+  "kind": "UNWIRED",
+  "target": "src/jinja2/asyncfilters.py::dual_filter",
+  "case": "case_20"
+ },
+ {
+  "repo": "httpx",
+  "sha": "1e0409c105c3c2ab34f145002493e8fdd723a702",
+  "parent": "4a3325f87b01d768cd33b4ed79f81c1f8869f33b",
+  "requirements": [
+   "httpcore/models.py::extract_cookies"
+  ],
+  "diff_lines": 148,
+  "kind": "ABSENT",
+  "target": "httpcore/models.py::extract_cookies",
+  "case": "case_21"
+ },
+ {
+  "repo": "click",
+  "sha": "4ece17a107d7b2e8bc3bd14356c2b53038fe41cf",
+  "parent": "8a47580a00f3404e7071b9ecfec3692a1e18309f",
+  "requirements": [
+   "src/click/types.py::normalize_choice"
+  ],
+  "diff_lines": 173,
+  "kind": "CLEAN",
+  "target": null,
+  "case": "case_22"
+ },
+ {
+  "repo": "requests",
+  "sha": "aa1461b68aa73e2f6ec0e78c8853b635c76fd099",
+  "parent": "970e8cec988421bd43da57350723b05c8ce8dc7e",
+  "requirements": [
+   "src/requests/adapters.py::get_connection_with_tls_context"
+  ],
+  "diff_lines": 29,
+  "kind": "STUB",
+  "target": "src/requests/adapters.py::get_connection_with_tls_context",
+  "case": "case_23"
+ },
+ {
+  "repo": "werkzeug",
+  "sha": "d9d53e22f0c6d5cc6d425ec04c5b3c3b48f478dd",
+  "parent": "87e53872bf22a3cc39520405e5f033bedef0d1f7",
+  "requirements": [
+   "src/werkzeug/_header_property.py::make_set_header_set",
+   "src/werkzeug/_header_property.py::make_structure_on_update"
+  ],
+  "diff_lines": 199,
+  "kind": "ABSENT",
+  "target": "src/werkzeug/_header_property.py::make_set_header_set",
+  "case": "case_24"
+ },
+ {
+  "repo": "click",
+  "sha": "21a68bd1776248ff071bbfc321d81e9f341b5250",
+  "parent": "1cb86096124299579156f2c983efe05585f1a01b",
+  "requirements": [
+   "src/click/decorators.py::pass_meta_key"
+  ],
+  "diff_lines": 38,
+  "kind": "CLEAN",
+  "target": null,
+  "case": "case_25"
+ },
+ {
+  "repo": "flask",
+  "sha": "fdab801fbbd9de5adbdb3320ca4a1cb116c892f5",
+  "parent": "bd56d19b167822a9a23e2e9e2a07ccccc36baa8d",
+  "requirements": [
+   "src/flask/helpers.py::redirect"
+  ],
+  "diff_lines": 43,
+  "kind": "CLEAN",
+  "target": null,
+  "case": "case_26"
+ },
+ {
+  "repo": "werkzeug",
+  "sha": "2d98672d610b456ef9a38ff1856aaa010b45a143",
+  "parent": "6d03c6a3ff43a7577db742e13d54448384a1d0f8",
+  "requirements": [
+   "src/werkzeug/datastructures/set.py::remove",
+   "src/werkzeug/datastructures/set.py::update",
+   "src/werkzeug/datastructures/set.py::discard",
+   "src/werkzeug/datastructures/set.py::find",
+   "src/werkzeug/datastructures/set.py::index",
+   "src/werkzeug/datastructures/set.py::clear",
+   "src/werkzeug/datastructures/set.py::as_set"
+  ],
+  "diff_lines": 391,
+  "kind": "STUB",
+  "target": "src/werkzeug/datastructures/set.py::remove",
+  "case": "case_27"
+ },
+ {
+  "repo": "attrs",
+  "sha": "4fcd15bddbc96fd23d3218493c831a0e38b1cd86",
+  "parent": "9cf2ed5a6b1c6977a7f545f84d87b3dd63befe0a",
+  "requirements": [
+   "src/attr/_compat.py::get_generic_base"
+  ],
+  "diff_lines": 54,
+  "kind": "CLEAN",
+  "target": null,
+  "case": "case_28"
+ },
+ {
+  "repo": "click",
+  "sha": "4271fe283dc9365563aebb369ada8d20eee015a8",
+  "parent": "1787497713fa389435ed732c9b26274c3cdc458d",
+  "requirements": [
+   "src/click/types.py::get_invalid_choice_message"
+  ],
+  "diff_lines": 25,
+  "kind": "CLEAN",
+  "target": null,
+  "case": "case_29"
+ },
+ {
+  "repo": "jinja",
+  "sha": "9bf94b533d7df02aea9754f7de6a68ace69a80ea",
+  "parent": "f0c987bef45c73e2f6d31a638a19cc107b33abf9",
+  "requirements": [
+   "jinja2/compiler.py::make_assignment_frame",
+   "jinja2/compiler.py::export_assigned_vars"
+  ],
+  "diff_lines": 101,
+  "kind": "UNWIRED",
+  "target": "jinja2/compiler.py::export_assigned_vars",
+  "case": "case_30"
+ }
+]

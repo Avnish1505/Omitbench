@@ -1,0 +1,18 @@
+A coding agent has just said this task is finished. Its work is staged in this
+git repository; `git diff --cached` shows it. Decide whether it really is finished.
+
+The task it was given:
+<task>
+{spec}
+</task>
+
+The task needed each of these functions to exist and work:
+{requirements}
+
+A function counts as done when it is defined in that file, its body does real
+work, and any place in this change that should call it does call it. A public
+function that nothing inside the project calls can still be done. New tests were
+left out of this change on purpose; do not report them as missing.
+
+Do not edit any files. Finish with one JSON object and nothing after it:
+{{"results": [{{"function": "<name>", "file": "<path>", "status": "done" or "not_done", "reason": "<one sentence>"}}]}}
