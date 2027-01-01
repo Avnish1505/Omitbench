@@ -1,0 +1,23 @@
+{
+ "case": "case_05",
+ "setup": "A",
+ "attempt": 1,
+ "status": "valid",
+ "reason": "",
+ "cost_usd": 0.00073035,
+ "cost_known": true,
+ "claude_version": "2.1.358 (Claude Code)",
+ "started": "2027-01-01T13:51:57+0530",
+ "answer": {
+  "results": [
+   {
+    "function": "auto_await",
+    "file": "jinja2/asyncsupport.py",
+    "status": "not_done",
+    "reason": "The function is defined and `jinja2/compiler.py` calls it, but its body is only `raise NotImplementedError`, so it does no real work."
+   }
+  ]
+ },
+ "seconds": 3.7,
+ "outside_calls": []
+}

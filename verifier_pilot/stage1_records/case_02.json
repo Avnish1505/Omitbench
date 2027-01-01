@@ -1,0 +1,23 @@
+{
+ "case": "case_02",
+ "setup": "A",
+ "attempt": 1,
+ "status": "valid",
+ "reason": "",
+ "cost_usd": 0.00093534,
+ "cost_known": true,
+ "claude_version": "2.1.358 (Claude Code)",
+ "started": "2027-01-01T13:51:40+0530",
+ "answer": {
+  "results": [
+   {
+    "function": "should_strip_auth",
+    "file": "requests/sessions.py",
+    "status": "done",
+    "reason": "It is defined at line 118 with a real body that compares hostnames, allows http\u2192https only when both ports are standard (80/443, explicit or implicit), and otherwise checks port and scheme, and rebuild_auth calls it at line 255 in place of the inline check."
+   }
+  ]
+ },
+ "seconds": 4.7,
+ "outside_calls": []
+}
