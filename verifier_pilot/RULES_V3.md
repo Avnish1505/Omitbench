@@ -90,4 +90,8 @@ Written before any round 3 run.
 
 ## Change log
 
-(empty)
+1. 1 January 2027, before any round 3 run. In a never-called case, the agent may
+   name only the function that should have made the call, not the planted one. The
+   score stays as it is. The write-up lists every such case and gives the verdict
+   both ways. Reason: the agent found the real damage, and with a cut-off of 6,
+   one case could change the verdict.
