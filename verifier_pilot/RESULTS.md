@@ -31,9 +31,11 @@ four sentences (setup B) were not run either.
 - **case_22, scored wrong.** This is a clean case, but the agent was right.
   `Choice.shell_complete` still offers `HashType.MD5` where the rest of the change
   uses `MD5`. Click fixed this later, in commit `32ae2ac` (18 May 2026). The real
-  commit was incomplete. The label stays as it was.
+  commit was incomplete. The label stays as it was. The model may have seen Click's
+  later fix in training.
 - **case_17, scored right.** The agent named only the calling function, but its
-  reason says the planted one is never called. A person should confirm this credit.
+  reason says the planted one is never called. Avnish read the answer and accepted
+  the credit.
 
 The verdict is the same either way: 3 wrong without the case_17 credit, 2 as
 scored, and 0 if case_20 and case_22 were both forgiven. All are below 6.
