@@ -120,4 +120,20 @@ B by the skill plus the one extra line, so a win could partly come from the line
 
 ## Change log
 
-(empty)
+1. 1 January 2027, before any setup was run. Setup B: the text of
+   `four_sentences.txt` goes after `prompt.txt`, separated by one blank line. In
+   C and D the extra line comes before `prompt.txt`, so position also differs
+   between setups. Reason: the rules did not say where B's text goes.
+2. 1 January 2027, before any setup was run. Claude Code's built-in skills (such
+   as `verify` and `code-review`) are turned off in all setups with
+   `disableBundledSkills`. Reason: otherwise "plain" would not be plain. Two
+   built-in skills, `doctor` and `plugin-authoring`, stay on in all four setups.
+3. 1 January 2027, before any setup was run. Login, network and rate-limit errors
+   are not answers. They stop the batch, are logged, and do not count as wrong.
+   Reason: they say nothing about the setup being tested.
+4. 1 January 2027, before any setup was run. CLAUDE.md files and auto memory are
+   turned off in all setups. Reason: personal instructions must not reach the
+   agent.
+5. 1 January 2027, before any setup was run. git options `--output` and
+   `--no-index` are blocked in all setups. Reason: they can write or read outside
+   the case folder.

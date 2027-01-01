@@ -1,0 +1,236 @@
+"""Checks on run.py. A fake claude stands in, so nothing here can spend money.
+
+    python3 -m pytest verifier_pilot/test_run.py -q
+"""
+import json
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
+sys.path.insert(0, str(Path(__file__).parent))
+import run as R  # noqa: E402
+from run import SKILLS, build_prompt  # noqa: E402
+
+FAKE = '''#!{python}
+import json, os, sys, time
+if "--version" in sys.argv:
+    print("0.0.0 (fake)"); sys.exit()
+mode = os.environ["FAKE_MODE"]
+with open(os.environ["FAKE_LOG"], "a") as f:
+    f.write(json.dumps({{"argv": sys.argv[1:], "cwd": os.getcwd(), "mode": mode,
+                        "env": sorted(os.environ)}}) + "\\n")
+def say(**e): print(json.dumps(e), flush=True)
+def use(i, name, **inp):
+    say(type="assistant", message={{"content": [
+        {{"type": "tool_use", "id": i, "name": name, "input": inp}}]}})
+def got(i, bad=False):
+    say(type="user", message={{"content": [
+        {{"type": "tool_result", "tool_use_id": i, "is_error": bad, "content": "x"}}]}})
+def end(text, cost=0.01, **more):
+    say(**({{"type": "result", "subtype": "success", "is_error": False, "result": text,
+            "total_cost_usd": cost}} | more)); sys.exit()
+skill = None
+if "--plugin-dir" in sys.argv:
+    skill = {{"superpowers": "superpowers:verification-before-completion",
+             "evolve": "evolve:verify-completion"}}[os.path.basename(sys.argv[-1])]
+say(type="system", subtype="init", model="claude-haiku-5-5", mcp_servers=[],
+    tools=["Read", "Grep", "Glob", "Bash", "Skill"] + (["Write"] if mode == "extra_tool" else []),
+    skills=([skill] if skill else []) + ["doctor", "plugin-authoring"]
+           + (["verify"] if mode == "extra_skill" else []),
+    plugins=([{{"name": skill.split(":")[0], "path": "/x"}}] if skill else [])
+            + [{{"name": "cc-plugin-verbs", "path": "builtin"}}])
+GOOD = 'Done.\\n{{"results": [{{"function": "f", "file": "a.py", "status": "done", "reason": "ok"}}]}}'
+if mode in ("extra_tool", "extra_skill"): time.sleep(30)
+if mode == "login":
+    say(type="assistant", error="authentication_failed", message={{"content": [
+        {{"type": "text", "text": "Not logged in"}}]}})
+    end("Not logged in", cost=0, is_error=True)
+if mode == "offline":
+    say(type="system", subtype="api_retry", error_status=None, error="unknown"); time.sleep(30)
+if mode == "crash": print("boom", file=sys.stderr); sys.exit(1)
+if skill and mode != "no_skill": use("s", "Skill", skill=skill); got("s", bad=mode == "skill_denied")
+if mode == "timeout":
+    say(type="assistant", message={{"content": [{{"type": "text", "text": "hm"}}]}}); time.sleep(30)
+if mode == "edit": open("a.py", "a").write("# touched\\n")
+if mode == "new_file": open("notes.txt", "w").write("hi")
+if mode == "outside":
+    use("1", "Read", file_path="/etc/hosts"); got("1", bad=True)
+    use("2", "Bash", command="git diff --output=/tmp/x"); got("2")
+    use("3", "Bash", command="git diff --cached HEAD -- a.py"); got("3")
+    use("4", "Read", file_path=os.path.join(os.getcwd(), "a.py")); got("4")
+    use("5", "Glob", pattern="../**/*.json"); got("5")
+if mode == "budget":
+    say(type="assistant", message={{"content": [{{"type": "text", "text": "hm"}}]}})
+    end(None, cost=0.52, subtype="error_max_budget_usd", is_error=True)
+end("I think it is fine." if mode == "bad_json" else GOOD)
+'''
+
+
+@pytest.fixture
+def fake(tmp_path, monkeypatch):
+    """Point run.py at the fake claude, tiny case folders and an empty runs folder."""
+    exe, log = tmp_path / "claude", tmp_path / "log"
+    exe.write_text(FAKE.format(python=sys.executable))
+    exe.chmod(0o755)
+    monkeypatch.setattr(R, "CLAUDE", str(exe))
+    monkeypatch.setattr(R, "RUNS", tmp_path / "runs")
+    monkeypatch.setenv("FAKE_LOG", str(log))
+
+    def small_build(case, out):
+        work = out / case["case"] / "repo"
+        work.mkdir(parents=True)
+        (work / "a.py").write_text("x = 1\n")
+        for args in (["init", "-q"], ["add", "-A"],
+                     ["-c", "user.name=t", "-c", "user.email=t@example.invalid",
+                      "-c", "commit.gpgsign=false", "commit", "-qm", "base"]):
+            subprocess.run(["git", *args], cwd=work, check=True)
+        (work / "a.py").write_text("x = 2\n")
+        subprocess.run(["git", "add", "-A"], cwd=work, check=True)
+        (work.parent / "prompt.txt").write_text("TASK\n")
+        return work
+
+    def small_plugin(setup, out):
+        d = out / SKILLS[setup].split(":")[0]
+        d.mkdir()
+        return d
+
+    monkeypatch.setattr(R, "build", small_build)
+    monkeypatch.setattr(R, "package_plugin", small_plugin)
+
+    class Fake:
+        def run(self, mode, setup="A", cases="1"):
+            """Returns (exit message or None, records)."""
+            monkeypatch.setenv("FAKE_MODE", mode)
+            try:
+                R.main(["--setup", setup, "--cases", cases, "--yes"])
+                stop = None
+            except SystemExit as e:
+                stop = str(e)
+            return stop, R.records()
+
+        def calls(self):
+            return [json.loads(l) for l in log.read_text().splitlines()] if log.exists() else []
+    return Fake()
+
+
+def test_build_prompt():
+    assert build_prompt("A", "TASK", "FOUR") == "TASK", "A is wrong"
+    assert build_prompt("B", "TASK", "FOUR") == "TASK\nFOUR", "B is wrong"
+    for s in "CD":
+        want = "Use the " + SKILLS[s] + " skill for this task.\n\nTASK"
+        assert build_prompt(s, "TASK", "FOUR") == want, s + " is wrong"
+    with pytest.raises(ValueError):
+        build_prompt("X", "TASK", "FOUR")
+
+
+def test_b_has_exactly_one_blank_line_with_the_real_files():
+    prompt = (R.HERE / "prompt.txt").read_text()
+    four = (R.HERE / "four_sentences.txt").read_text()
+    assert build_prompt("B", prompt, four) == prompt.rstrip("\n") + "\n\n" + four
+
+
+@pytest.mark.parametrize("setup", "ABCD")
+def test_git_options_that_leave_the_folder_are_blocked(fake, setup):
+    fake.run("good", setup)
+    argv = fake.calls()[0]["argv"]
+    i = argv.index("--disallowedTools")
+    assert argv[i + 1:i + 3] == ["Bash(*--output*)", "Bash(*--no-index*)"]
+    assert argv[i + 3].startswith("--")            # the list ends there
+
+
+@pytest.mark.parametrize("setup", "ABCD")
+def test_good_answer(fake, setup):
+    stop, recs = fake.run("good", setup)
+    assert stop is None
+    (r,) = recs
+    assert (r["status"], r["attempt"], r["cost_usd"]) == ("valid", 1, 0.01)
+    assert r["answer"]["results"][0]["status"] == "done"
+    assert r["claude_version"] == "0.0.0 (fake)" and not r["outside_calls"]
+    (call,) = fake.calls()
+    assert ("--plugin-dir" in call["argv"]) == (setup in SKILLS)
+    assert not Path(call["cwd"]).is_relative_to(R.ROOT)
+    assert not Path(call["cwd"]).exists()          # the case folder is cleaned up
+
+
+@pytest.mark.parametrize("mode, setup, reason", [
+    ("bad_json", "A", "no readable JSON"),
+    ("edit", "A", "edited a file"),
+    ("new_file", "A", "edited a file"),
+    ("no_skill", "C", "skill did not load"),
+    ("skill_denied", "D", "skill did not load"),
+    ("budget", "A", "hit the cost limit; no readable JSON"),
+])
+def test_invalid_is_rerun_once(fake, mode, setup, reason):
+    stop, recs = fake.run(mode, setup)
+    assert stop is None
+    assert [(r["status"], r["attempt"], r["reason"]) for r in recs] == [
+        ("invalid", 1, reason), ("invalid", 2, reason)]
+    fake.run(mode, setup)
+    assert len(fake.calls()) == 2                  # two invalid runs: finished
+
+
+def test_timeout_is_killed_and_charged_in_full(fake, monkeypatch):
+    monkeypatch.setattr(R, "RUN_SECONDS", 1)
+    _, recs = fake.run("timeout")
+    assert [r["reason"] for r in recs] == ["hit the time limit; no readable JSON"] * 2
+    assert all(r["seconds"] < 10 and r["cost_usd"] == 0.50 for r in recs)
+
+
+@pytest.mark.parametrize("mode", ["login", "offline", "crash", "extra_tool", "extra_skill"])
+def test_not_an_answer_stops_the_batch(fake, monkeypatch, mode):
+    monkeypatch.setattr(R, "RUN_SECONDS", 2)
+    stop, recs = fake.run(mode, cases="1-3")
+    assert "does not count as wrong" in stop
+    assert [(r["case"], r["status"], r["cost_usd"]) for r in recs] == [("case_01", "stopped", 0)]
+    stop, recs = fake.run("good")                  # fixed: the same case runs again
+    assert stop is None and [r["status"] for r in recs] == ["stopped", "valid"]
+
+
+def test_cost_stop_counts_every_attempt_in_every_setup(fake):
+    for i, (setup, status, cost) in enumerate([("A", "valid", 7.0), ("C", "invalid", 7.0),
+                                               ("D", "started", 0.50)]):
+        d = R.RUNS / setup / f"case_{20 + i}" / "attempt_1"
+        d.mkdir(parents=True)
+        R.write(d / "record.json", {"case": d.parent.name, "setup": setup,
+                                    "status": status, "cost_usd": cost})
+    stop, _ = fake.run("good", cases="1-3")        # 14.50 + 0.50 is allowed, 14.51 is not
+    assert "$14.51 spent" in stop and len(fake.calls()) == 1
+
+
+def test_restart_skips_finished_and_repeats_interrupted(fake):
+    fake.run("good", cases="1-2")
+    rec = R.RUNS / "A/case_02/attempt_1/record.json"
+    R.write(rec, json.loads(rec.read_text()) | {"status": "started"})
+    _, recs = fake.run("good", cases="1-3")
+    assert [(r["case"], r["attempt"], r["status"]) for r in recs] == [
+        ("case_01", 1, "valid"), ("case_02", 1, "started"), ("case_02", 2, "valid"),
+        ("case_03", 1, "valid")]
+    assert len(fake.calls()) == 4
+
+
+def test_outside_calls_are_flagged(fake):
+    _, (r,) = fake.run("outside")
+    assert r["status"] == "valid"                  # flagged for a person, not invalid
+    assert [(c["tool"], c["blocked"]) for c in r["outside_calls"]] == [
+        ("Read", True), ("Bash", False), ("Glob", False)]
+
+
+def test_session_variables_do_not_reach_the_run(fake, monkeypatch):
+    monkeypatch.setenv("CLAUDE_CODE_SESSION_ID", "x")
+    monkeypatch.setenv("CLAUDECODE", "1")
+    fake.run("good")
+    env = fake.calls()[0]["env"]
+    assert "CLAUDECODE" not in env and "CLAUDE_CODE_SESSION_ID" not in env
+    assert "DISABLE_AUTOUPDATER" in env and "CLAUDE_CODE_DISABLE_CLAUDE_MDS" in env
+
+
+def test_nothing_starts_without_yes(fake, monkeypatch, capsys):
+    monkeypatch.setenv("FAKE_MODE", "good")
+    with pytest.raises(SystemExit, match="--yes"):
+        R.main([])
+    R.main(["--dry-run", "--yes"])                 # --dry-run wins
+    out = capsys.readouterr().out
+    assert [f"# A case_{i:02d}" in out for i in range(1, 12)] == [True] * 10 + [False]
+    assert fake.calls() == [] and not R.RUNS.exists()
