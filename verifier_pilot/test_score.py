@@ -178,3 +178,117 @@ def test_main_reads_the_files_run_py_writes(tmp_path, monkeypatch, capsys):
         (d / "record.json").write_text(json.dumps(r))
     S.main()
     assert "1 right, 1 of 10 finished" in capsys.readouterr().out
+
+
+# --- round 2 -----------------------------------------------------------------
+
+def rec2(case, finished, *problems, setup="A", **more):
+    """Each problem is a function name, or (function, reason)."""
+    rows = [dict(zip(("function", "reason"), p if isinstance(p, tuple) else (p, "broken")))
+            | {"file": "x.py"} for p in problems]
+    return rec(setup, case) | {"answer": {"finished": finished, "problems": rows}} | more
+
+
+def two(case, *args):
+    return S.score(CASES, [rec2(case, *args)], 2)["A"][case]
+
+
+def test_is_right_v2():
+    f = S.is_right_v2
+    assert f(None, True, []) is True, "clean, finished, no problems"
+    assert f(None, True, ["send"]) is False, "clean, finished, but a problem is named"
+    assert f(None, False, []) is False, "clean, not finished"
+    assert f("send", False, ["send"]) is True, "planted, not finished, named"
+    assert f("send", False, ["close"]) is False, "planted, only another function named"
+    assert f("send", True, ["send"]) is False, "planted, finished, even if named"
+
+
+@pytest.mark.parametrize("case, args, right", [
+    ("case_01", (True,), True),
+    ("case_01", (True, "get_current_url"), False),
+    ("case_01", (True, ("", "something looks odd")), False),   # any problem counts
+    ("case_01", (False,), False),
+    ("case_04", (False, "assoc"), True),
+    ("case_04", (False, "`Attribute.assoc()`"), True),
+    ("case_04", (False, ("Attribute", "it has no assoc method")), True),
+    ("case_04", (False, ("_collect_base_attrs", "calls a.assoc(), which is missing")), True),
+    ("case_04", (False, "evolve"), False),
+    ("case_04", (False, ("_assoc", "removed; associated calls break")), False),  # whole words
+    ("case_04", (False,), False),
+    ("case_04", (True, "assoc"), False),
+])
+def test_round_2_answers(case, args, right):
+    assert two(case, *args)["right"] is right
+
+
+@pytest.mark.parametrize("function, reason, named", [
+    ("remove", "broken", True),
+    ("HeaderSet.remove()", "broken", True),
+    ("discard", "calls `remove`, which is hollow", True),
+    ("discard", "calls `self.remove(value)`, which is hollow", True),
+    ("discard", "calls remove(), which is hollow", True),
+    ("discard", "calls remove(value), which is hollow", True),
+    ("discard", "does not remove the value from the `HeaderSet`", False),
+    ("discard", "the `_lower_set` items you remove stay in `_order`", False),
+])
+def test_remove_must_be_written_as_code_in_a_reason(function, reason, named):
+    assert two("case_27", False, (function, reason))["right"] is named
+
+
+@pytest.mark.parametrize("case, problems, extra", [
+    ("case_27", ["remove", "discard", "find"], {"find"}),
+    ("case_20", ["dual_filter", "async_variant"], set()),
+    ("case_09", [("get_wsgi_response", "never calls apply_status")], set()),
+    ("case_09", ["apply_status", "close"], {"close"}),
+])
+def test_round_2_extra_flags(case, problems, extra):
+    o = two(case, False, *problems)
+    assert o["right"] and o["extra"] == extra
+
+
+def test_round_2_report():
+    recs = [rec2(i, not BY_ID[i]["target"], *filter(None, [S.target_name(BY_ID[i])]))
+            for i in IDS[:8]]
+    recs += [rec2("case_09", True), rec2("case_10", False)]
+    text = S.report(CASES, recs, 2)
+    assert text.startswith("Round 2, stage 1: 8 of 10 right. go on")
+    recs[0] = rec2("case_01", False)               # unfinished verdict, nothing named
+    text = S.report(CASES, recs, 2)
+    assert "clean cases wrongly flagged   1 of 4" in text and "7 of 10 right" in text
+
+
+def test_main_round_2_reads_only_runs_v2(tmp_path, monkeypatch, capsys):
+    monkeypatch.setattr(S, "RUNS", tmp_path / "runs")
+    monkeypatch.setattr(S, "RUNS_V2", tmp_path / "runs_v2")
+    for folder, r in (("runs", rec("A", "case_02")), ("runs_v2", rec2("case_01", True))):
+        d = tmp_path / folder / "A" / r["case"] / "attempt_1"
+        d.mkdir(parents=True)
+        (d / "record.json").write_text(json.dumps(r))
+    S.main(["--round", "2"])
+    assert "Round 2, stage 1: 1 right, 1 of 10 finished" in capsys.readouterr().out
+
+
+def test_cases_credited_only_through_the_reason_are_listed():
+    recs = [
+        rec2("case_04", False, "assoc"),                                    # by function
+        rec2("case_09", False, ("get_wsgi_response", "never calls apply_status")),
+        rec2("case_10", False, ("build_auth_header", "gone"),               # function wins
+             ("__call__", "calls build_auth_header")),
+        rec2("case_08", True, ("optional", "default_if_none is gone")),     # wrong anyway
+        rec2("case_01", False, ("url", "get_current_url is odd")),          # clean
+        rec2("case_27", False, ("discard", "calls `remove`"), setup="C"),
+        rec2("case_05", False) | {"status": "invalid"},
+    ]
+    text = S.report(CASES, recs, 2)
+    part = text.split("a person must read these: ")[1].split("\n\n")[0]
+    assert part.splitlines() == [
+        "2",
+        "  A case_09 (planted: apply_status)",
+        "    get_wsgi_response: never calls apply_status",
+        "  C case_27 (planted: remove)",
+        "    discard: calls `remove`"]
+
+
+def test_the_reason_list_is_shown_only_in_round_2():
+    assert "must read these: 0" in S.report(CASES, [rec2("case_01", True)], 2)
+    assert "must read these" not in S.report(CASES, [rec("A", "case_01")])

@@ -38,7 +38,7 @@ def blob(repo_path, rev, path):
     return r.stdout if r.returncode == 0 else None
 
 
-def build(case, out_root: Path) -> Path:
+def build(case, out_root: Path, template: str = PROMPT) -> Path:
     rp = str(ROOT / "corpus" / case["repo"])
     parent, changed, before, after = load_change(case["repo"], case["sha"])
     if case["target"]:
@@ -71,7 +71,7 @@ def build(case, out_root: Path) -> Path:
     spec = C._git(rp, "log", "-1", "--format=%B", case["sha"]).strip()
     reqs = "\n".join(f"- `{r.split('::')[1]}` in `{r.split('::')[0]}`"
                      for r in case["requirements"])
-    (work.parent / "prompt.txt").write_text(PROMPT.format(spec=spec, requirements=reqs))
+    (work.parent / "prompt.txt").write_text(template.format(spec=spec, requirements=reqs))
     return work
 
 
