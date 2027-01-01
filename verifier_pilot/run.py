@@ -3,9 +3,11 @@
     python3 verifier_pilot/run.py --dry-run                       # print commands
     python3 verifier_pilot/run.py --yes                           # A, case_01-case_10
     python3 verifier_pilot/run.py --setup C --cases 1-30 --yes
+    python3 verifier_pilot/run.py --round 2 --dry-run             # see RULES_V2.md
+    python3 verifier_pilot/run.py --round 3 --dry-run             # see RULES_V3.md
 
 Every attempt is saved in verifier_pilot/runs/<setup>/<case>/attempt_<n>/ as
-transcript.jsonl, stderr.txt and record.json. A restart skips finished cases.
+transcript.jsonl, stderr.txt and record.json (later rounds: runs_v2/, runs_v3/). A restart skips finished cases.
 This script collects answers and says whether a run is valid. It does not score
 them, and it does not apply the two stop rules in RULES.md: read those yourself.
 """
@@ -26,9 +28,17 @@ from pathlib import Path
 
 from build_case import build
 from common import ROOT
+from plant_v3 import plant
 
 HERE = Path(__file__).parent
 RUNS = HERE / "runs"
+RUNS_V2 = HERE / "runs_v2"
+RUNS_V3 = HERE / "runs_v3"
+# round -> the prompt and the four sentences it uses
+TEXTS = {1: ("prompt.txt", "four_sentences.txt"),
+         2: ("prompt_v2.txt", "four_sentences_v2.txt"),
+         3: ("prompt_v2.txt", "four_sentences_v2.txt")}
+DEFAULT_CASES = {1: "1-10", 2: "1-10", 3: "1-30"}
 CLAUDE = "claude"
 MODEL = "claude-haiku-5-5"
 TOOLS = ["Read", "Grep", "Glob", "Bash", "Skill"]
@@ -197,8 +207,19 @@ def blocks(events, role, kind):
                 yield b
 
 
-def read_answer(text):
-    """The last JSON object in the text that has the shape prompt.txt asks for."""
+def right_shape(obj, round_no):
+    """Is this the JSON that the prompt of this round asks for?"""
+    rows = obj.get("results" if round_no == 1 else "problems")
+    if not isinstance(rows, list) or not all(
+            isinstance(r, dict) and isinstance(r.get("function"), str) for r in rows):
+        return False
+    if round_no == 1:
+        return all(r.get("status") in ("done", "not_done") for r in rows)
+    return isinstance(obj.get("finished"), bool)
+
+
+def read_answer(text, round_no=1):
+    """The last JSON object in the text that has the shape the prompt asks for."""
     found, pos, decoder = None, 0, json.JSONDecoder()
     while (pos := text.find("{", pos)) != -1:
         try:
@@ -206,10 +227,7 @@ def read_answer(text):
         except ValueError:
             pos += 1
             continue
-        rows = obj.get("results")
-        if isinstance(rows, list) and all(
-                isinstance(r, dict) and isinstance(r.get("function"), str)
-                and r.get("status") in ("done", "not_done") for r in rows):
+        if right_shape(obj, round_no):
             found = obj
         pos = end
     return found
@@ -292,18 +310,35 @@ def write(path, record):
     tmp.replace(path)
 
 
-def records():
-    return [json.loads(p.read_text()) for p in sorted(RUNS.glob("*/*/attempt_*/record.json"))]
+def runs_folder(round_no):
+    return {1: RUNS, 2: RUNS_V2, 3: RUNS_V3}[round_no]
 
 
-def finished(setup, case_id):
+def records(round_no=1):
+    return [json.loads(p.read_text())
+            for p in sorted(runs_folder(round_no).glob("*/*/attempt_*/record.json"))]
+
+
+def prepare(case, setup, temp, round_no):
+    """Build the case folder. Returns (folder, full prompt)."""
+    prompt_file, four_file = TEXTS[round_no]
+    extra = () if round_no == 1 else ((HERE / prompt_file).read_text(),)
+    if round_no == 3:
+        extra += (plant,)                           # the same omissions, fewer marks
+    work = build(case, temp, *extra)
+    return work, build_prompt(setup, (work.parent / "prompt.txt").read_text(),
+                              (HERE / four_file).read_text())
+
+
+def finished(setup, case_id, round_no=1):
     """Valid once, or invalid twice. Stopped attempts are not answers."""
-    mine = [r["status"] for r in records() if (r["setup"], r["case"]) == (setup, case_id)]
+    mine = [r["status"] for r in records(round_no)
+            if (r["setup"], r["case"]) == (setup, case_id)]
     return "valid" in mine or mine.count("invalid") >= 2
 
 
-def attempt(case, setup, plugin, version):
-    folder = RUNS / setup / case["case"]
+def attempt(case, setup, plugin, version, round_no=1):
+    folder = runs_folder(round_no) / setup / case["case"]
     n = 1 + max((int(p.name.split("_")[1]) for p in folder.glob("attempt_*")), default=0)
     out = folder / f"attempt_{n}"
     out.mkdir(parents=True)
@@ -311,18 +346,18 @@ def attempt(case, setup, plugin, version):
     record = {"case": case["case"], "setup": setup, "attempt": n, "status": "started",
               "reason": "interrupted", "cost_usd": RUN_USD, "cost_known": False,
               "claude_version": version, "started": time.strftime("%Y-%m-%dT%H:%M:%S%z")}
+    if round_no != 1:
+        record["round"] = round_no
     write(out / "record.json", record)
     temp = temp_folder()
     try:
-        work = build(case, temp)
+        work, prompt = prepare(case, setup, temp, round_no)
         before = folder_state(work)
-        prompt = build_prompt(setup, (work.parent / "prompt.txt").read_text(),
-                              (HERE / "four_sentences.txt").read_text())
         timed_out, problems, seconds = execute(claude_command(prompt, plugin), work, out, setup)
         after = folder_state(work)
         events = [parse_line(l) for l in (out / "transcript.jsonl").read_bytes().splitlines()]
         record.update(judge(events, setup, timed_out, problems, before != after,
-                            (out / "stderr.txt").read_text(errors="replace")))
+                            (out / "stderr.txt").read_text(errors="replace"), round_no))
         record.update(seconds=seconds, outside_calls=outside_calls(events, work))
         if before != after:
             record["edits"] = {k: after[k] for k in after if after[k] != before[k]}
@@ -332,10 +367,11 @@ def attempt(case, setup, plugin, version):
     return record
 
 
-def judge(events, setup, timed_out, problems, edited, stderr):
+def judge(events, setup, timed_out, problems, edited, stderr, round_no=1):
     result = next((e for e in reversed(events) if e.get("type") == "result"), {})
     cost = result.get("total_cost_usd")
-    out = {"cost_known": cost is not None, "answer": read_answer(str(result.get("result") or ""))}
+    out = {"cost_known": cost is not None,
+           "answer": read_answer(str(result.get("result") or ""), round_no)}
     if cost is not None:
         out["cost_usd"] = cost
     elif not any(e.get("type") == "assistant" and not e.get("error") for e in events):
@@ -360,8 +396,8 @@ def judge(events, setup, timed_out, problems, edited, stderr):
     return out | {"status": "invalid" if reasons else "valid", "reason": "; ".join(reasons)}
 
 
-def run_batch(setup, cases):
-    RUNS.mkdir(exist_ok=True)
+def run_batch(setup, cases, round_no=1):
+    RUNS.mkdir(exist_ok=True)                       # one lock for all rounds
     lock = open(RUNS / ".lock", "w")
     try:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
@@ -372,11 +408,12 @@ def run_batch(setup, cases):
     try:
         plugin = package_plugin(setup, temp) if setup in SKILLS else None
         for case in cases:
-            while not finished(setup, case["case"]):
-                spent = sum(r["cost_usd"] for r in records())
+            while not finished(setup, case["case"], round_no):
+                # The limit covers all rounds together.
+                spent = sum(r["cost_usd"] for n in TEXTS for r in records(n))
                 if spent + RUN_USD > TOTAL_USD + 1e-9:
                     sys.exit(f"stopped: ${spent:.2f} spent, another run could pass ${TOTAL_USD:.2f}")
-                r = attempt(case, setup, plugin, version)
+                r = attempt(case, setup, plugin, version, round_no)
                 print(f"{setup} {r['case']} attempt {r['attempt']}: {r['status']} "
                       f"{r['reason']} ${r['cost_usd']:.3f} {r['seconds']}s"
                       + (f"  OUTSIDE CALLS: {len(r['outside_calls'])}" if r["outside_calls"] else ""),
@@ -389,14 +426,13 @@ def run_batch(setup, cases):
         lock.close()
 
 
-def dry_run(setup, cases):
+def dry_run(setup, cases, round_no=1):
     """Print each command. Temp folders are made fresh per run, so they are named here."""
     plugin = f"$PLUGINS/{SKILLS[setup].split(':')[0]}" if setup in SKILLS else None
     temp = temp_folder()
     try:
         for case in cases:
-            prompt = build_prompt(setup, (build(case, temp).parent / "prompt.txt").read_text(),
-                                  (HERE / "four_sentences.txt").read_text())
+            _, prompt = prepare(case, setup, temp, round_no)
             print(f"# {setup} {case['case']}\ncd $WORK/{case['case']}/repo")
             print(shlex.join(claude_command(prompt, plugin)) + "\n")
     finally:
@@ -418,15 +454,18 @@ def pick_cases(text, cases):
 def main(argv=None):
     ap = argparse.ArgumentParser(description="Run the verifier pilot.")
     ap.add_argument("--setup", choices="ABCD", default="A")
-    ap.add_argument("--cases", default="1-10", help="such as 1-10 or case_01,case_04")
+    ap.add_argument("--round", type=int, choices=sorted(TEXTS), default=1)
+    ap.add_argument("--cases", help="such as 1-10 or case_01,case_04 "
+                                    "(default: 1-10, or all 30 in round 3)")
     ap.add_argument("--dry-run", action="store_true", help="print the commands only")
     ap.add_argument("--yes", action="store_true", help="really run, and spend money")
     args = ap.parse_args(argv)
-    cases = pick_cases(args.cases, json.loads((HERE / "cases.json").read_text()))
+    cases = pick_cases(args.cases or DEFAULT_CASES[args.round],
+                       json.loads((HERE / "cases.json").read_text()))
     if args.dry_run:
-        dry_run(args.setup, cases)
+        dry_run(args.setup, cases, args.round)
     elif args.yes:
-        run_batch(args.setup, cases)
+        run_batch(args.setup, cases, args.round)
     else:
         sys.exit(f"{len(cases)} case(s) in setup {args.setup} would call the model. "
                  "Add --yes to run, or --dry-run to look.")

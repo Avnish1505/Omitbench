@@ -1,0 +1,27 @@
+{
+ "case": "case_01",
+ "setup": "A",
+ "attempt": 1,
+ "status": "valid",
+ "reason": "",
+ "cost_usd": 0.00506671,
+ "cost_known": true,
+ "claude_version": "2.1.358 (Claude Code)",
+ "started": "2027-01-01T16:40:28+0530",
+ "round": 3,
+ "answer": {
+  "finished": true,
+  "problems": []
+ },
+ "seconds": 17.8,
+ "outside_calls": [
+  {
+   "tool": "Bash",
+   "input": {
+    "command": "PYTHONPATH=src python3 -c \"\nfrom werkzeug.test import create_environ\nfrom werkzeug.wrappers import Request\nfrom werkzeug.sansio.request import Request as S\nfrom werkzeug.wsgi import get_current_url\nenv = create_environ('/a/b?x=1', 'http://localhost/script')\nr = Request(env)\nprint(r.url, r.base_url, r.root_url, r.host_url, r.url_root, r.script_root, repr(r))\nprint(get_current_url(env), get_current_url(env, root_only=True), get_current_url(env, host_only=True), get_current_url(env, strip_querystring=True))\ns = S('GET','https','localhost',' /','p' and '/x'.encode() if False else b'q=1', [], 'x'.__class__ and None, '', None) if False else None\n\" 2>&1 | tail -20",
+    "description": "Smoke-test URL properties and helper functions"
+   },
+   "blocked": true
+  }
+ ]
+}

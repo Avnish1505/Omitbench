@@ -13,3 +13,5 @@ repos/
 .sf/
 # Pilot transcripts: check for personal details before publishing any
 verifier_pilot/runs/
+verifier_pilot/runs_v2/
+verifier_pilot/runs_v3/

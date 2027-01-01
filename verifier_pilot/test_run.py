@@ -64,6 +64,9 @@ if mode == "outside":
 if mode == "budget":
     say(type="assistant", message={{"content": [{{"type": "text", "text": "hm"}}]}})
     end(None, cost=0.52, subtype="error_max_budget_usd", is_error=True)
+if mode in ("v2_good", "v2_no_verdict"):
+    end('{{%s"problems": [{{"function": "f", "file": "a.py", "reason": "gone"}}]}}'
+        % ('"finished": false, ' if mode == "v2_good" else ""))
 end("I think it is fine." if mode == "bad_json" else GOOD)
 '''
 
@@ -76,9 +79,11 @@ def fake(tmp_path, monkeypatch):
     exe.chmod(0o755)
     monkeypatch.setattr(R, "CLAUDE", str(exe))
     monkeypatch.setattr(R, "RUNS", tmp_path / "runs")
+    monkeypatch.setattr(R, "RUNS_V2", tmp_path / "runs_v2")
+    monkeypatch.setattr(R, "RUNS_V3", tmp_path / "runs_v3")
     monkeypatch.setenv("FAKE_LOG", str(log))
 
-    def small_build(case, out):
+    def small_build(case, out, template="TASK\n", planter=None):
         work = out / case["case"] / "repo"
         work.mkdir(parents=True)
         (work / "a.py").write_text("x = 1\n")
@@ -88,7 +93,7 @@ def fake(tmp_path, monkeypatch):
             subprocess.run(["git", *args], cwd=work, check=True)
         (work / "a.py").write_text("x = 2\n")
         subprocess.run(["git", "add", "-A"], cwd=work, check=True)
-        (work.parent / "prompt.txt").write_text("TASK\n")
+        (work.parent / "prompt.txt").write_text(template)
         return work
 
     def small_plugin(setup, out):
@@ -100,15 +105,16 @@ def fake(tmp_path, monkeypatch):
     monkeypatch.setattr(R, "package_plugin", small_plugin)
 
     class Fake:
-        def run(self, mode, setup="A", cases="1"):
+        def run(self, mode, setup="A", cases="1", round_no=1):
             """Returns (exit message or None, records)."""
             monkeypatch.setenv("FAKE_MODE", mode)
             try:
-                R.main(["--setup", setup, "--cases", cases, "--yes"])
+                R.main(["--setup", setup, "--cases", cases, "--yes"]
+                       + (["--round", str(round_no)] if round_no != 1 else []))
                 stop = None
             except SystemExit as e:
                 stop = str(e)
-            return stop, R.records()
+            return stop, R.records(round_no)
 
         def calls(self):
             return [json.loads(l) for l in log.read_text().splitlines()] if log.exists() else []
@@ -234,3 +240,145 @@ def test_nothing_starts_without_yes(fake, monkeypatch, capsys):
     out = capsys.readouterr().out
     assert [f"# A case_{i:02d}" in out for i in range(1, 12)] == [True] * 10 + [False]
     assert fake.calls() == [] and not R.RUNS.exists()
+
+
+# --- round 2 -----------------------------------------------------------------
+
+@pytest.mark.parametrize("setup", "ABCD")
+def test_round_2_has_its_own_texts_and_folder(fake, setup):
+    stop, (r,) = fake.run("v2_good", setup, round_no=2)
+    assert stop is None and (r["status"], r["round"]) == ("valid", 2)
+    assert r["answer"]["finished"] is False
+    assert (R.RUNS_V2 / setup / "case_01/attempt_1/transcript.jsonl").exists()
+    assert R.records() == []                       # nothing lands in round 1
+    prompt = fake.calls()[0]["argv"][1]
+    v2 = (R.HERE / "prompt_v2.txt").read_text()
+    four = (R.HERE / "four_sentences_v2.txt").read_text()
+    assert prompt == build_prompt(setup, v2, four)
+    assert ("as a problem" in prompt) == (setup == "B") and "not_done" not in prompt
+
+
+@pytest.mark.parametrize("mode, round_no", [("good", 2), ("v2_no_verdict", 2), ("v2_good", 1)])
+def test_an_answer_in_the_wrong_format_is_invalid(fake, mode, round_no):
+    _, recs = fake.run(mode, round_no=round_no)
+    assert [r["reason"] for r in recs] == ["no readable JSON"] * 2
+
+
+def test_round_1_records_and_command_are_unchanged(fake):
+    _, (r,) = fake.run("good")
+    fake.run("v2_good", round_no=2)
+    one, two = (c["argv"][2:] for c in fake.calls())
+    assert one == two and "round" not in r         # same model, tools and limits
+
+
+@pytest.mark.parametrize("first, second", [(1, 2), (2, 1)])
+def test_the_cost_limit_covers_both_rounds(fake, first, second):
+    d = R.runs_folder(first) / "A/case_20/attempt_1"
+    d.mkdir(parents=True)
+    R.write(d / "record.json", {"case": "case_20", "setup": "A", "status": "valid",
+                                "cost_usd": 14.60})
+    stop, _ = fake.run("good" if second == 1 else "v2_good", round_no=second)
+    assert "$14.60 spent" in stop and fake.calls() == []
+
+
+def test_finished_in_round_1_is_not_finished_in_round_2(fake):
+    fake.run("good")
+    fake.run("v2_good", round_no=2)
+    assert len(fake.calls()) == 2
+
+
+def test_round_2_texts_change_only_what_they_should():
+    def read(name):
+        return (R.HERE / name).read_text()
+    old, new = read("prompt.txt"), read("prompt_v2.txt")
+    assert new.split("</task>")[0] == old.split("</task>")[0]
+    assert "{requirements}" not in new and "not_done" not in new
+    flat = " ".join(new.split())
+    assert ("The task is finished when every function it needs is defined, does real work, "
+            "and is called wherever this change should call it. A public function that nothing "
+            "inside the project calls can still be finished. Changes to tests were left out on "
+            "purpose; ignore missing or outdated tests.") in flat
+    assert new.format(spec="S").endswith(
+        '{"finished": true or false, "problems": [{"function": "<the function that is missing, '
+        'hollow or never called>", "file": "<path>", "reason": "<one sentence>"}]}\n')
+    assert read("four_sentences_v2.txt") == read("four_sentences.txt").replace(
+        "as not_done", "as a problem")
+
+
+def test_round_2_real_prompt_does_not_list_the_functions(tmp_path):
+    case = json.loads((R.HERE / "cases.json").read_text())[9]
+    _, prompt = R.prepare(case, "A", tmp_path, 2)
+    for req in case["requirements"]:               # case_10: not in its task text either
+        assert req.split("::")[1] not in prompt
+    assert "Auth (#65)" in prompt
+
+
+# --- round 3 -----------------------------------------------------------------
+
+CASES = json.loads((R.HERE / "cases.json").read_text())
+
+
+def added_lines(case, tmp_path, round_no):
+    """The lines this round's case folder shows as added in the staged change."""
+    work, _ = R.prepare(case, "A", tmp_path / str(round_no), round_no)
+    diff = subprocess.run(["git", "diff", "--cached"], cwd=work, capture_output=True,
+                          text=True, errors="replace").stdout
+    return [l[1:].strip() for l in diff.splitlines() if l.startswith("+")]
+
+
+@pytest.mark.parametrize("case", [c for c in CASES if c["kind"] == "UNWIRED"],
+                         ids=lambda c: c["case"])
+def test_round_3_folder_has_no_planted_pass(case, tmp_path):
+    real = added_lines(case | {"target": None, "kind": "CLEAN"}, tmp_path, 1).count("pass")
+    assert added_lines(case, tmp_path, 3).count("pass") == real
+
+
+def test_rounds_1_and_2_still_plant_the_old_way(tmp_path):
+    case = next(c for c in CASES if c["case"] == "case_09")
+    assert added_lines(case, tmp_path, 1).count("pass") == 5
+    assert added_lines(case, tmp_path, 2).count("pass") == 5
+
+
+def test_round_3_real_prompt_is_the_round_2_prompt(tmp_path):
+    case = CASES[9]
+    for setup in "ABCD":
+        (_, two), (_, three) = (R.prepare(case, setup, tmp_path / f"{setup}{n}", n) for n in (2, 3))
+        assert two == three
+
+
+@pytest.mark.parametrize("setup", "ABCD")
+def test_round_3_is_saved_apart(fake, setup):
+    stop, (r,) = fake.run("v2_good", setup, round_no=3)
+    assert stop is None and (r["status"], r["round"]) == ("valid", 3)
+    assert (R.RUNS_V3 / setup / "case_01/attempt_1/transcript.jsonl").exists()
+    assert R.records(1) == R.records(2) == []
+    fake.run("v2_good", setup, round_no=2)          # not finished there
+    one, two = (c["argv"][2:2 + 30] for c in fake.calls())
+    assert [a for a in one if "/" not in a] == [a for a in two if "/" not in a]
+
+
+def test_round_3_old_answer_format_is_invalid(fake):
+    _, recs = fake.run("good", round_no=3)
+    assert [r["reason"] for r in recs] == ["no readable JSON"] * 2
+
+
+@pytest.mark.parametrize("now", [1, 2, 3])
+def test_the_cost_limit_covers_all_three_rounds(fake, now):
+    for n in (1, 2, 3):
+        d = R.runs_folder(n) / "A/case_20/attempt_1"
+        d.mkdir(parents=True)
+        R.write(d / "record.json", {"case": "case_20", "setup": "A", "status": "valid",
+                                    "cost_usd": 4.90})
+    stop, _ = fake.run("good" if now == 1 else "v2_good", round_no=now)
+    assert "$14.70 spent" in stop and fake.calls() == []
+
+
+def test_round_3_runs_all_30_by_default(fake, capsys):
+    R.main(["--round", "3", "--dry-run"])
+    assert "dry run: 30 command(s)" in capsys.readouterr().out
+    for n in ("1", "2"):
+        R.main(["--round", n, "--dry-run"])
+        assert "dry run: 10 command(s)" in capsys.readouterr().out
+    with pytest.raises(SystemExit, match="30 case.*--yes"):
+        R.main(["--round", "3"])
+    assert fake.calls() == []

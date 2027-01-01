@@ -1,0 +1,24 @@
+{
+ "case": "case_30",
+ "setup": "A",
+ "attempt": 1,
+ "status": "valid",
+ "reason": "",
+ "cost_usd": 0.00130253,
+ "cost_known": true,
+ "claude_version": "2.1.358 (Claude Code)",
+ "started": "2027-01-01T16:44:00+0530",
+ "round": 3,
+ "answer": {
+  "finished": false,
+  "problems": [
+   {
+    "function": "export_assigned_vars",
+    "file": "jinja2/compiler.py",
+    "reason": "It is defined but never called: the diff removes the top-level context export code from visit_Assign and replaces it with nothing, and visit_AssignBlock does not call it either, so top-level assignments no longer reach context.vars or exported_vars."
+   }
+  ]
+ },
+ "seconds": 5.3,
+ "outside_calls": []
+}

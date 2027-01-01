@@ -1,0 +1,24 @@
+{
+ "case": "case_22",
+ "setup": "A",
+ "attempt": 1,
+ "status": "valid",
+ "reason": "",
+ "cost_usd": 0.00466191,
+ "cost_known": true,
+ "claude_version": "2.1.358 (Claude Code)",
+ "started": "2027-01-01T16:43:04+0530",
+ "round": 3,
+ "answer": {
+  "finished": false,
+  "problems": [
+   {
+    "function": "Choice.shell_complete",
+    "file": "src/click/types.py",
+    "reason": "It still builds its candidates with `map(str, self.choices)` instead of the new normalized mapping, so for enum choices it would offer `HashType.MD5` rather than the normalized token `MD5` that `get_metavar`, `get_missing_message` and `convert` now use."
+   }
+  ]
+ },
+ "seconds": 15.3,
+ "outside_calls": []
+}

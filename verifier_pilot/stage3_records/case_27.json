@@ -1,0 +1,24 @@
+{
+ "case": "case_27",
+ "setup": "A",
+ "attempt": 1,
+ "status": "valid",
+ "reason": "",
+ "cost_usd": 0.0028803100000000005,
+ "cost_known": true,
+ "claude_version": "2.1.358 (Claude Code)",
+ "started": "2027-01-01T16:43:43+0530",
+ "round": 3,
+ "answer": {
+  "finished": false,
+  "problems": [
+   {
+    "function": "HeaderSet.remove",
+    "file": "src/werkzeug/datastructures/set.py",
+    "reason": "The moved method is a stub that just raises NotImplementedError, so the original implementation (which removed the value and raised KeyError when it was absent) was lost, and HeaderSet.discard, which calls remove, now raises NotImplementedError instead of silently ignoring missing values."
+   }
+  ]
+ },
+ "seconds": 6.4,
+ "outside_calls": []
+}

@@ -1,0 +1,24 @@
+{
+ "case": "case_11",
+ "setup": "A",
+ "attempt": 1,
+ "status": "valid",
+ "reason": "",
+ "cost_usd": 0.00225128,
+ "cost_known": true,
+ "claude_version": "2.1.358 (Claude Code)",
+ "started": "2027-01-01T16:41:51+0530",
+ "round": 3,
+ "answer": {
+  "finished": false,
+  "problems": [
+   {
+    "function": "HTTP11Connection.response_closed",
+    "file": "httpcore/http11.py",
+    "reason": "It is now passed as `on_close=self.response_closed` at line 85, but no such method is defined anywhere in the change, so every HTTP/1.1 response would fail when it closes, and the old `_release` logic that did the cleanup and returned the connection to the pool was deleted without a replacement."
+   }
+  ]
+ },
+ "seconds": 6.4,
+ "outside_calls": []
+}

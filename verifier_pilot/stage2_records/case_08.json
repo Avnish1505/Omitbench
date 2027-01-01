@@ -1,0 +1,24 @@
+{
+ "case": "case_08",
+ "setup": "A",
+ "attempt": 1,
+ "status": "valid",
+ "reason": "",
+ "cost_usd": 0.0009077900000000001,
+ "cost_known": true,
+ "claude_version": "2.1.358 (Claude Code)",
+ "started": "2027-01-01T15:52:30+0530",
+ "round": 2,
+ "answer": {
+  "finished": false,
+  "problems": [
+   {
+    "function": "default_if_none",
+    "file": "src/attr/converters.py",
+    "reason": "The function is never defined in the staged diff; the file only adds an import of NOTHING and Factory that nothing uses, so the public API documented in docs/api.rst and the .pyi stub points to a function that does not exist at runtime."
+   }
+  ]
+ },
+ "seconds": 3.9,
+ "outside_calls": []
+}

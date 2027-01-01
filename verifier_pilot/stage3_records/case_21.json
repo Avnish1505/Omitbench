@@ -1,0 +1,29 @@
+{
+ "case": "case_21",
+ "setup": "A",
+ "attempt": 1,
+ "status": "valid",
+ "reason": "",
+ "cost_usd": 0.00166811,
+ "cost_known": true,
+ "claude_version": "2.1.358 (Claude Code)",
+ "started": "2027-01-01T16:42:57+0530",
+ "round": 3,
+ "answer": {
+  "finished": false,
+  "problems": [
+   {
+    "function": "Cookies.extract_cookies",
+    "file": "httpcore/models.py",
+    "reason": "Response.cookies calls `self._cookies.extract_cookies(self)` on a `Cookies` instance, but no such method is defined on `Cookies`, so reading `response.cookies` raises AttributeError."
+   },
+   {
+    "function": "Cookies._CookieCompatResponse",
+    "file": "httpcore/models.py",
+    "reason": "This wrapper class is defined but nothing uses it, because the missing `extract_cookies` was the only place it would be called from."
+   }
+  ]
+ },
+ "seconds": 5.8,
+ "outside_calls": []
+}
