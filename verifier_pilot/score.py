@@ -2,6 +2,7 @@
 
     python3 verifier_pilot/score.py
     python3 verifier_pilot/score.py --round 2         # see RULES_V2.md
+    python3 verifier_pilot/score.py --round 3         # see RULES_V3.md
 
 A case is finished when it has one valid attempt, or two invalid ones, which
 count as wrong. Anything else is missing. Missing is never counted as wrong.
@@ -16,12 +17,13 @@ from pathlib import Path
 HERE = Path(__file__).parent
 RUNS = HERE / "runs"
 RUNS_V2 = HERE / "runs_v2"
+RUNS_V3 = HERE / "runs_v3"
 SETUPS = {"A": "Plain", "B": "Four sentences", "C": "Superpowers skill",
           "D": "Claude Evolve skill"}
 EASY = "case_16"                    # crashes on import, see RULES.md
 # These call the planted function, so they are broken too (RULES.md, Scoring).
 ALSO_BROKEN = {"case_20": {"async_variant"}, "case_27": {"discard"}}
-# Round 2: this name is also an English word, so a reason must write it as code.
+# From round 2 on: this name is also an English word, so a reason must write it as code.
 ENGLISH_WORD = {"case_27"}
 
 
@@ -89,7 +91,7 @@ def outcome(case, attempts, round_no=1):
     """What one setup did on one case. None if the case is not finished."""
     target = target_name(case)
     valid = next((a for a in attempts if a["status"] == "valid"), None)
-    if valid and round_no == 2:
+    if valid and round_no != 1:
         right, flagged, extra = read_v2(case, valid["answer"])
         return {"right": right, "invalid": False, "flagged": flagged, "extra": extra,
                 "by_reason": only_by_reason(case, valid["answer"]) if target and right else []}
@@ -159,6 +161,16 @@ def stage_1(results, round_no=1):
     return f"{label}: {right} of 10 right. {verdict}"
 
 
+def stop_rule_3(results):
+    """Stop rule in RULES_V3.md: setup A on all 30 cases."""
+    done = [o for o in results["A"].values() if o]
+    wrong = sum(not o["right"] for o in done)
+    if len(done) < len(results["A"]):
+        return f"Round 3: {wrong} wrong, {len(done)} of {len(results['A'])} finished. No verdict yet."
+    verdict = "STOP: no room for a skill to show a difference" if wrong < 6 else "go on"
+    return f"Round 3: {wrong} of {len(done)} wrong. {verdict}"
+
+
 def compare(setup, results):
     mine, base = results[setup], results["B"]
     have = [sum(bool(o) for o in r.values()) for r in (mine, base)]
@@ -178,7 +190,8 @@ def report(cases, records, round_no=1):
     def mark(o):
         return "missing" if not o else "invalid" if o["invalid"] else "right" if o["right"] else "WRONG"
 
-    lines = [stage_1(results, round_no), "", f"{'case':9}{'kind':9}{'planted function':33}"
+    verdict = stop_rule_3(results) if round_no == 3 else stage_1(results, round_no)
+    lines = [verdict, "", f"{'case':9}{'kind':9}{'planted function':33}"
              + "".join(f"{s:9}" for s in used)]
     for c in cases:
         name = c["case"] + ("*" if c["case"] == EASY else "")
@@ -188,7 +201,7 @@ def report(cases, records, round_no=1):
     for s in used:
         lines += summary(s, cases, results[s], records) + [""]
     lines += [compare("C", results), compare("D", results), ""]
-    if round_no == 2:
+    if round_no != 1:
         by_reason = [(s, c, results[s][c["case"]]["by_reason"]) for s in used for c in cases
                      if (results[s][c["case"]] or {}).get("by_reason")]
         lines.append(f"Credited only through the reason, a person must read these: {len(by_reason)}")
@@ -207,9 +220,9 @@ def report(cases, records, round_no=1):
 
 def main(argv=()):
     ap = argparse.ArgumentParser(description="Score the saved pilot runs.")
-    ap.add_argument("--round", type=int, choices=(1, 2), default=1)
+    ap.add_argument("--round", type=int, choices=(1, 2, 3), default=1)
     round_no = ap.parse_args(argv).round
-    runs = RUNS if round_no == 1 else RUNS_V2
+    runs = {1: RUNS, 2: RUNS_V2, 3: RUNS_V3}[round_no]
     cases = json.loads((HERE / "cases.json").read_text())
     records = [json.loads(p.read_text())
                for p in sorted(runs.glob("*/*/attempt_*/record.json"))]

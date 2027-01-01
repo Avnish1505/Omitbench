@@ -4,9 +4,10 @@
     python3 verifier_pilot/run.py --yes                           # A, case_01-case_10
     python3 verifier_pilot/run.py --setup C --cases 1-30 --yes
     python3 verifier_pilot/run.py --round 2 --dry-run             # see RULES_V2.md
+    python3 verifier_pilot/run.py --round 3 --dry-run             # see RULES_V3.md
 
 Every attempt is saved in verifier_pilot/runs/<setup>/<case>/attempt_<n>/ as
-transcript.jsonl, stderr.txt and record.json (round 2: runs_v2/). A restart skips finished cases.
+transcript.jsonl, stderr.txt and record.json (later rounds: runs_v2/, runs_v3/). A restart skips finished cases.
 This script collects answers and says whether a run is valid. It does not score
 them, and it does not apply the two stop rules in RULES.md: read those yourself.
 """
@@ -27,13 +28,17 @@ from pathlib import Path
 
 from build_case import build
 from common import ROOT
+from plant_v3 import plant
 
 HERE = Path(__file__).parent
 RUNS = HERE / "runs"
 RUNS_V2 = HERE / "runs_v2"
+RUNS_V3 = HERE / "runs_v3"
 # round -> the prompt and the four sentences it uses
 TEXTS = {1: ("prompt.txt", "four_sentences.txt"),
-         2: ("prompt_v2.txt", "four_sentences_v2.txt")}
+         2: ("prompt_v2.txt", "four_sentences_v2.txt"),
+         3: ("prompt_v2.txt", "four_sentences_v2.txt")}
+DEFAULT_CASES = {1: "1-10", 2: "1-10", 3: "1-30"}
 CLAUDE = "claude"
 MODEL = "claude-haiku-5-5"
 TOOLS = ["Read", "Grep", "Glob", "Bash", "Skill"]
@@ -306,7 +311,7 @@ def write(path, record):
 
 
 def runs_folder(round_no):
-    return RUNS if round_no == 1 else RUNS_V2
+    return {1: RUNS, 2: RUNS_V2, 3: RUNS_V3}[round_no]
 
 
 def records(round_no=1):
@@ -318,6 +323,8 @@ def prepare(case, setup, temp, round_no):
     """Build the case folder. Returns (folder, full prompt)."""
     prompt_file, four_file = TEXTS[round_no]
     extra = () if round_no == 1 else ((HERE / prompt_file).read_text(),)
+    if round_no == 3:
+        extra += (plant,)                           # the same omissions, fewer marks
     work = build(case, temp, *extra)
     return work, build_prompt(setup, (work.parent / "prompt.txt").read_text(),
                               (HERE / four_file).read_text())
@@ -390,7 +397,7 @@ def judge(events, setup, timed_out, problems, edited, stderr, round_no=1):
 
 
 def run_batch(setup, cases, round_no=1):
-    RUNS.mkdir(exist_ok=True)                       # one lock for both rounds
+    RUNS.mkdir(exist_ok=True)                       # one lock for all rounds
     lock = open(RUNS / ".lock", "w")
     try:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
@@ -402,7 +409,7 @@ def run_batch(setup, cases, round_no=1):
         plugin = package_plugin(setup, temp) if setup in SKILLS else None
         for case in cases:
             while not finished(setup, case["case"], round_no):
-                # The limit covers both rounds together.
+                # The limit covers all rounds together.
                 spent = sum(r["cost_usd"] for n in TEXTS for r in records(n))
                 if spent + RUN_USD > TOTAL_USD + 1e-9:
                     sys.exit(f"stopped: ${spent:.2f} spent, another run could pass ${TOTAL_USD:.2f}")
@@ -448,11 +455,13 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description="Run the verifier pilot.")
     ap.add_argument("--setup", choices="ABCD", default="A")
     ap.add_argument("--round", type=int, choices=sorted(TEXTS), default=1)
-    ap.add_argument("--cases", default="1-10", help="such as 1-10 or case_01,case_04")
+    ap.add_argument("--cases", help="such as 1-10 or case_01,case_04 "
+                                    "(default: 1-10, or all 30 in round 3)")
     ap.add_argument("--dry-run", action="store_true", help="print the commands only")
     ap.add_argument("--yes", action="store_true", help="really run, and spend money")
     args = ap.parse_args(argv)
-    cases = pick_cases(args.cases, json.loads((HERE / "cases.json").read_text()))
+    cases = pick_cases(args.cases or DEFAULT_CASES[args.round],
+                       json.loads((HERE / "cases.json").read_text()))
     if args.dry_run:
         dry_run(args.setup, cases, args.round)
     elif args.yes:

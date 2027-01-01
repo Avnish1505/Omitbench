@@ -80,9 +80,10 @@ def fake(tmp_path, monkeypatch):
     monkeypatch.setattr(R, "CLAUDE", str(exe))
     monkeypatch.setattr(R, "RUNS", tmp_path / "runs")
     monkeypatch.setattr(R, "RUNS_V2", tmp_path / "runs_v2")
+    monkeypatch.setattr(R, "RUNS_V3", tmp_path / "runs_v3")
     monkeypatch.setenv("FAKE_LOG", str(log))
 
-    def small_build(case, out, template="TASK\n"):
+    def small_build(case, out, template="TASK\n", planter=None):
         work = out / case["case"] / "repo"
         work.mkdir(parents=True)
         (work / "a.py").write_text("x = 1\n")
@@ -109,7 +110,7 @@ def fake(tmp_path, monkeypatch):
             monkeypatch.setenv("FAKE_MODE", mode)
             try:
                 R.main(["--setup", setup, "--cases", cases, "--yes"]
-                       + (["--round", "2"] if round_no == 2 else []))
+                       + (["--round", str(round_no)] if round_no != 1 else []))
                 stop = None
             except SystemExit as e:
                 stop = str(e)
@@ -310,3 +311,74 @@ def test_round_2_real_prompt_does_not_list_the_functions(tmp_path):
     for req in case["requirements"]:               # case_10: not in its task text either
         assert req.split("::")[1] not in prompt
     assert "Auth (#65)" in prompt
+
+
+# --- round 3 -----------------------------------------------------------------
+
+CASES = json.loads((R.HERE / "cases.json").read_text())
+
+
+def added_lines(case, tmp_path, round_no):
+    """The lines this round's case folder shows as added in the staged change."""
+    work, _ = R.prepare(case, "A", tmp_path / str(round_no), round_no)
+    diff = subprocess.run(["git", "diff", "--cached"], cwd=work, capture_output=True,
+                          text=True, errors="replace").stdout
+    return [l[1:].strip() for l in diff.splitlines() if l.startswith("+")]
+
+
+@pytest.mark.parametrize("case", [c for c in CASES if c["kind"] == "UNWIRED"],
+                         ids=lambda c: c["case"])
+def test_round_3_folder_has_no_planted_pass(case, tmp_path):
+    real = added_lines(case | {"target": None, "kind": "CLEAN"}, tmp_path, 1).count("pass")
+    assert added_lines(case, tmp_path, 3).count("pass") == real
+
+
+def test_rounds_1_and_2_still_plant_the_old_way(tmp_path):
+    case = next(c for c in CASES if c["case"] == "case_09")
+    assert added_lines(case, tmp_path, 1).count("pass") == 5
+    assert added_lines(case, tmp_path, 2).count("pass") == 5
+
+
+def test_round_3_real_prompt_is_the_round_2_prompt(tmp_path):
+    case = CASES[9]
+    for setup in "ABCD":
+        (_, two), (_, three) = (R.prepare(case, setup, tmp_path / f"{setup}{n}", n) for n in (2, 3))
+        assert two == three
+
+
+@pytest.mark.parametrize("setup", "ABCD")
+def test_round_3_is_saved_apart(fake, setup):
+    stop, (r,) = fake.run("v2_good", setup, round_no=3)
+    assert stop is None and (r["status"], r["round"]) == ("valid", 3)
+    assert (R.RUNS_V3 / setup / "case_01/attempt_1/transcript.jsonl").exists()
+    assert R.records(1) == R.records(2) == []
+    fake.run("v2_good", setup, round_no=2)          # not finished there
+    one, two = (c["argv"][2:2 + 30] for c in fake.calls())
+    assert [a for a in one if "/" not in a] == [a for a in two if "/" not in a]
+
+
+def test_round_3_old_answer_format_is_invalid(fake):
+    _, recs = fake.run("good", round_no=3)
+    assert [r["reason"] for r in recs] == ["no readable JSON"] * 2
+
+
+@pytest.mark.parametrize("now", [1, 2, 3])
+def test_the_cost_limit_covers_all_three_rounds(fake, now):
+    for n in (1, 2, 3):
+        d = R.runs_folder(n) / "A/case_20/attempt_1"
+        d.mkdir(parents=True)
+        R.write(d / "record.json", {"case": "case_20", "setup": "A", "status": "valid",
+                                    "cost_usd": 4.90})
+    stop, _ = fake.run("good" if now == 1 else "v2_good", round_no=now)
+    assert "$14.70 spent" in stop and fake.calls() == []
+
+
+def test_round_3_runs_all_30_by_default(fake, capsys):
+    R.main(["--round", "3", "--dry-run"])
+    assert "dry run: 30 command(s)" in capsys.readouterr().out
+    for n in ("1", "2"):
+        R.main(["--round", n, "--dry-run"])
+        assert "dry run: 10 command(s)" in capsys.readouterr().out
+    with pytest.raises(SystemExit, match="30 case.*--yes"):
+        R.main(["--round", "3"])
+    assert fake.calls() == []

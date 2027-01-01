@@ -292,3 +292,47 @@ def test_cases_credited_only_through_the_reason_are_listed():
 def test_the_reason_list_is_shown_only_in_round_2():
     assert "must read these: 0" in S.report(CASES, [rec2("case_01", True)], 2)
     assert "must read these" not in S.report(CASES, [rec("A", "case_01")])
+
+
+# --- round 3 -----------------------------------------------------------------
+
+def round_3(wrong=0, ids=IDS):
+    """Setup A in round 3, wrong on the first `wrong` of these cases."""
+    return [rec2(i, bool(BY_ID[i]["target"]) == (n < wrong),
+                 *([S.target_name(BY_ID[i])] if BY_ID[i]["target"] else []))
+            for n, i in enumerate(ids)]
+
+
+@pytest.mark.parametrize("wrong, verdict", [
+    (0, "0 of 30 wrong. STOP: no room for a skill to show a difference"),
+    (5, "5 of 30 wrong. STOP: no room for a skill to show a difference"),
+    (6, "6 of 30 wrong. go on"), (30, "30 of 30 wrong. go on")])
+def test_round_3_verdict(wrong, verdict):
+    assert S.report(CASES, round_3(wrong), 3).splitlines()[0] == "Round 3: " + verdict
+
+
+def test_round_3_has_no_verdict_before_all_30():
+    for recs in (round_3(8, IDS[:29]), round_3(8, IDS[:29]) + [rec("A", "case_30", status="stopped")],
+                 round_3(8, IDS[:29]) + [rec2("case_30", True, setup="B")]):
+        assert (S.report(CASES, recs, 3).splitlines()[0]
+                == "Round 3: 8 wrong, 29 of 30 finished. No verdict yet.")
+
+
+def test_round_3_counts_invalid_twice_as_wrong():
+    recs = round_3(5)[:29] + [rec("A", "case_30", status="invalid", attempt=n) for n in (1, 2)]
+    assert "6 of 30 wrong. go on" in S.report(CASES, recs, 3)
+
+
+def test_round_3_uses_round_2_scoring_and_its_own_folder(tmp_path, monkeypatch, capsys):
+    r = rec2("case_09", False, ("get_wsgi_response", "never calls apply_status"))
+    assert S.score(CASES, [r], 3) == S.score(CASES, [r], 2)
+    for name in ("RUNS", "RUNS_V2", "RUNS_V3"):
+        monkeypatch.setattr(S, name, tmp_path / name)
+    d = tmp_path / "RUNS_V3/A/case_09/attempt_1"
+    d.mkdir(parents=True)
+    (d / "record.json").write_text(json.dumps(r))
+    S.main(["--round", "3"])
+    out = capsys.readouterr().out
+    assert "0 wrong, 1 of 30 finished" in out and "must read these: 1" in out
+    S.main(["--round", "2"])
+    assert "no records" in capsys.readouterr().out

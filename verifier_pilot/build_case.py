@@ -38,12 +38,12 @@ def blob(repo_path, rev, path):
     return r.stdout if r.returncode == 0 else None
 
 
-def build(case, out_root: Path, template: str = PROMPT) -> Path:
+def build(case, out_root: Path, template: str = PROMPT, planter=mutate) -> Path:
     rp = str(ROOT / "corpus" / case["repo"])
     parent, changed, before, after = load_change(case["repo"], case["sha"])
     if case["target"]:
         path, name = case["target"].split("::")
-        after = mutate(before, after, path, name, case["kind"])
+        after = planter(before, after, path, name, case["kind"])
         if after is None:
             sys.exit(f"{case['case']}: mutation no longer applies")
     work = out_root / case["case"] / "repo"
