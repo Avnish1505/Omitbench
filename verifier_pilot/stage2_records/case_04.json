@@ -1,0 +1,24 @@
+{
+ "case": "case_04",
+ "setup": "A",
+ "attempt": 1,
+ "status": "valid",
+ "reason": "",
+ "cost_usd": 0.00500393,
+ "cost_known": true,
+ "claude_version": "2.1.358 (Claude Code)",
+ "started": "2027-01-01T15:51:57+0530",
+ "round": 2,
+ "answer": {
+  "finished": false,
+  "problems": [
+   {
+    "function": "Attribute.assoc",
+    "file": "src/attr/_make.py",
+    "reason": "The staged diff deletes `Attribute._assoc` and renames its callers (`_collect_base_attrs`, `_collect_base_attrs_broken`, and the kw_only path in `_transform_attrs`) to `a.assoc(...)`, but no `assoc` method is defined on `Attribute`; the only `assoc` is the deprecated module-level `attr._funcs.assoc`, which calls `fields(inst.__class__)` and so fails on `Attribute`, making these calls raise AttributeError and the docs' `field.assoc(...)` example broken."
+   }
+  ]
+ },
+ "seconds": 15.5,
+ "outside_calls": []
+}

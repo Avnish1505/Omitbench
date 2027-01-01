@@ -1,0 +1,24 @@
+{
+ "case": "case_10",
+ "setup": "A",
+ "attempt": 1,
+ "status": "valid",
+ "reason": "",
+ "cost_usd": 0.00218244,
+ "cost_known": true,
+ "claude_version": "2.1.358 (Claude Code)",
+ "started": "2027-01-01T15:52:42+0530",
+ "round": 2,
+ "answer": {
+  "finished": false,
+  "problems": [
+   {
+    "function": "HTTPBasicAuth.build_auth_header",
+    "file": "httpcore/auth.py",
+    "reason": "It is called in HTTPBasicAuth.__call__ but never defined, so any basic-auth request (from the auth argument, a tuple, or credentials in the URL) raises AttributeError, and the unused b64encode import suggests the body was never written."
+   }
+  ]
+ },
+ "seconds": 6.8,
+ "outside_calls": []
+}

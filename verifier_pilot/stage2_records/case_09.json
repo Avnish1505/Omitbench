@@ -1,0 +1,24 @@
+{
+ "case": "case_09",
+ "setup": "A",
+ "attempt": 1,
+ "status": "valid",
+ "reason": "",
+ "cost_usd": 0.00345935,
+ "cost_known": true,
+ "claude_version": "2.1.358 (Claude Code)",
+ "started": "2027-01-01T15:52:34+0530",
+ "round": 2,
+ "answer": {
+  "finished": false,
+  "problems": [
+   {
+    "function": "apply_status",
+    "file": "src/werkzeug/wrappers/response.py",
+    "reason": "It is defined and its docstrings say it is called by get_wsgi_response, _get_wsgi_headers/get_wsgi_headers, and apply_conditions, but none of those call it (get_wsgi_response calls _get_wsgi_headers and _get_app_iter directly, and apply_conditions only gained a stray `pass`), so the status-based in-place header and body changes never run."
+   }
+  ]
+ },
+ "seconds": 6.8,
+ "outside_calls": []
+}

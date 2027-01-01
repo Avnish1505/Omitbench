@@ -16,6 +16,10 @@ these 10 cases list only one. The agent can search for that name and see the
 answer. The planted changes also left visible marks, such as `pass` lines and
 unused imports. This is a guess until it is tested.
 
+> Note, 1 January 2027: round 2 tested this guess and did not support it. Without
+> the function list, setup A still got 10 of 10 (see `STAGE2.md`). The visible
+> marks were still there in round 2, so that part is not tested yet.
+
 **Small sample.** 10 cases cannot show how often the agent would be right on
 other changes.
 
