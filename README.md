@@ -26,6 +26,15 @@ disclaimer.
 
 ---
 
+## Verifier pilot
+
+A small side test, January 2027: does a "verify completion" skill help a coding
+agent notice unfinished work? We could not tell. The plain model already caught
+19 of 20 planted omissions, so the pilot stopped before any skill was run. See
+[the results](verifier_pilot/RESULTS.md).
+
+---
+
 ## Headline result
 
 > **Correction, 31 December 2026.** Most of this benchmark tests whether a

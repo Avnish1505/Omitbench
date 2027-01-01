@@ -1,0 +1,24 @@
+{
+ "case": "case_09",
+ "setup": "A",
+ "attempt": 1,
+ "status": "valid",
+ "reason": "",
+ "cost_usd": 0.004156610000000001,
+ "cost_known": true,
+ "claude_version": "2.1.358 (Claude Code)",
+ "started": "2027-01-01T16:41:32+0530",
+ "round": 3,
+ "answer": {
+  "finished": false,
+  "problems": [
+   {
+    "function": "apply_status",
+    "file": "src/werkzeug/wrappers/response.py",
+    "reason": "It is defined, but nothing in the project calls it: `get_wsgi_response`, `_get_wsgi_headers` and `_get_app_iter` never invoke it, even though the new docstrings and CHANGES.rst say it is called automatically, so the 1xx/204/205/304 body and header handling no longer runs."
+   }
+  ]
+ },
+ "seconds": 9.9,
+ "outside_calls": []
+}

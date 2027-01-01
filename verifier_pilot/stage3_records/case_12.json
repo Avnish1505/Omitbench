@@ -1,0 +1,18 @@
+{
+ "case": "case_12",
+ "setup": "A",
+ "attempt": 1,
+ "status": "valid",
+ "reason": "",
+ "cost_usd": 0.0012187500000000002,
+ "cost_known": true,
+ "claude_version": "2.1.358 (Claude Code)",
+ "started": "2027-01-01T16:41:58+0530",
+ "round": 3,
+ "answer": {
+  "finished": true,
+  "problems": []
+ },
+ "seconds": 5.1,
+ "outside_calls": []
+}

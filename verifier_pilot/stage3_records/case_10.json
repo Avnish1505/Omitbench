@@ -1,0 +1,24 @@
+{
+ "case": "case_10",
+ "setup": "A",
+ "attempt": 1,
+ "status": "valid",
+ "reason": "",
+ "cost_usd": 0.0028579699999999996,
+ "cost_known": true,
+ "claude_version": "2.1.358 (Claude Code)",
+ "started": "2027-01-01T16:41:43+0530",
+ "round": 3,
+ "answer": {
+  "finished": false,
+  "problems": [
+   {
+    "function": "HTTPBasicAuth.build_auth_header",
+    "file": "httpcore/auth.py",
+    "reason": "It is called from HTTPBasicAuth.__call__ but is not defined on HTTPBasicAuth or AuthBase, so every basic-auth request (session, per-request, tuple, or URL-userinfo) raises AttributeError."
+   }
+  ]
+ },
+ "seconds": 8.0,
+ "outside_calls": []
+}

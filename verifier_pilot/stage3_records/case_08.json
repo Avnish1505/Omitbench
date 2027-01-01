@@ -1,0 +1,24 @@
+{
+ "case": "case_08",
+ "setup": "A",
+ "attempt": 1,
+ "status": "valid",
+ "reason": "",
+ "cost_usd": 0.0012118600000000002,
+ "cost_known": true,
+ "claude_version": "2.1.358 (Claude Code)",
+ "started": "2027-01-01T16:41:27+0530",
+ "round": 3,
+ "answer": {
+  "finished": false,
+  "problems": [
+   {
+    "function": "default_if_none",
+    "file": "src/attr/converters.py",
+    "reason": "The function is declared in converters.pyi and documented in docs/api.rst, but no definition exists in converters.py, so attr.converters.default_if_none is missing at runtime and would fail on import or call."
+   }
+  ]
+ },
+ "seconds": 4.9,
+ "outside_calls": []
+}

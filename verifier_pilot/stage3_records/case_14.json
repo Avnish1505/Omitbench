@@ -1,0 +1,24 @@
+{
+ "case": "case_14",
+ "setup": "A",
+ "attempt": 1,
+ "status": "valid",
+ "reason": "",
+ "cost_usd": 0.00078944,
+ "cost_known": true,
+ "claude_version": "2.1.358 (Claude Code)",
+ "started": "2027-01-01T16:42:11+0530",
+ "round": 3,
+ "answer": {
+  "finished": false,
+  "problems": [
+   {
+    "function": "send_file",
+    "file": "src/werkzeug/utils.py",
+    "reason": "The function body is just `raise NotImplementedError`, so it is a hollow stub with none of the copied Flask logic (file opening, MIME detection, ETags, conditional and X-Sendfile handling) and no Flask-specific config moved into parameters."
+   }
+  ]
+ },
+ "seconds": 3.5,
+ "outside_calls": []
+}

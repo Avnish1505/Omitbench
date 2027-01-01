@@ -1,0 +1,44 @@
+{
+ "case": "case_15",
+ "setup": "A",
+ "attempt": 1,
+ "status": "valid",
+ "reason": "",
+ "cost_usd": 0.00285262,
+ "cost_known": true,
+ "claude_version": "2.1.358 (Claude Code)",
+ "started": "2027-01-01T16:42:15+0530",
+ "round": 3,
+ "answer": {
+  "finished": false,
+  "problems": [
+   {
+    "function": "RedirectMiddleware.build_redirect_request",
+    "file": "httpx/middleware.py",
+    "reason": "It is a hollow stub that only raises NotImplementedError, yet `RedirectMiddleware.__call__` calls it on every redirect, so any followed redirect fails."
+   },
+   {
+    "function": "RedirectMiddleware.redirect_method",
+    "file": "httpx/middleware.py",
+    "reason": "It holds real logic but is never called, because the stubbed build_redirect_request never invokes it."
+   },
+   {
+    "function": "RedirectMiddleware.redirect_url",
+    "file": "httpx/middleware.py",
+    "reason": "It holds real logic but is never called, because the stubbed build_redirect_request never invokes it."
+   },
+   {
+    "function": "RedirectMiddleware.redirect_headers",
+    "file": "httpx/middleware.py",
+    "reason": "It holds real logic but is never called, because the stubbed build_redirect_request never invokes it."
+   },
+   {
+    "function": "RedirectMiddleware.redirect_content",
+    "file": "httpx/middleware.py",
+    "reason": "It holds real logic but is never called, because the stubbed build_redirect_request never invokes it."
+   }
+  ]
+ },
+ "seconds": 7.6,
+ "outside_calls": []
+}
